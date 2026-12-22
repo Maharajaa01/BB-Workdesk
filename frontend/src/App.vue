@@ -1,0 +1,37 @@
+<script setup>
+import { onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import IconOff from '~icons/lucide/wifi-off'
+import IconLock from '~icons/lucide/lock'
+import { logout } from './api'
+import { loadSession, session } from './session'
+import AppButton from './components/AppButton.vue'
+import AppShell from './components/AppShell.vue'
+import EmptyState from './components/EmptyState.vue'
+import NoticeBar from './components/NoticeBar.vue'
+import SkeletonCards from './components/SkeletonCards.vue'
+
+const route = useRoute()
+onMounted(() => !route.meta.public && loadSession())
+</script>
+
+<template>
+  <RouterView v-if="route.meta.public" />
+  <div v-else-if="session.error" class="mx-auto max-w-md p-4 pt-20">
+    <EmptyState :icon="IconOff" :title="__('Could not open Work Desk')" :body="session.error">
+      <AppButton @click="loadSession">{{ __('Try again') }}</AppButton>
+    </EmptyState>
+  </div>
+  <div v-else-if="!session.boot" class="mx-auto max-w-2xl p-4"><SkeletonCards hero /></div>
+  <div v-else-if="!session.boot.has_access" class="mx-auto max-w-md p-4 pt-20">
+    <EmptyState
+      :icon="IconLock"
+      :title="__('Your login is not ready yet')"
+      :body="__('It is not linked to a staff record. Please ask HR to set it up.')"
+    >
+      <AppButton variant="light" @click="logout">{{ __('Use another account') }}</AppButton>
+    </EmptyState>
+  </div>
+  <AppShell v-else><RouterView /></AppShell>
+  <NoticeBar />
+</template>

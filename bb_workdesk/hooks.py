@@ -1,14 +1,14 @@
 app_name = "bb_workdesk"
-app_title = "Bb Workdesk"
+app_title = "BB Work Desk"
 app_publisher = "maharaja"
-app_description = "Thi app is uder for BB Work Desk for Wasy Work List allocation"
+app_description = "Daily, weekly and monthly work lists, checking and mistakes for BB Academy staff"
 app_email = "vijayamaharajan38@gmail.com"
 app_license = "mit"
 
 # Apps
 # ------------------
 
-# required_apps = []
+required_apps = ["erpnext"]
 
 # Each item in the list will be shown as an app in the apps page
 # add_to_apps_screen = [
@@ -247,3 +247,37 @@ app_license = "mit"
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
 
+
+# Setup
+before_install = "bb_workdesk.setup.install.before_install"
+after_install = "bb_workdesk.setup.install.after_install"
+after_migrate = "bb_workdesk.setup.install.after_migrate"
+
+# Permissions
+permission_query_conditions = {
+	"WD Worklist": "bb_workdesk.permissions.worklist_query",
+	"WD Task": "bb_workdesk.permissions.task_query",
+	"WD Mistake": "bb_workdesk.permissions.mistake_query",
+	"WD Weekly Review": "bb_workdesk.permissions.review_query",
+	"File": "bb_workdesk.permissions.file_query",
+}
+has_permission = {
+	"WD Worklist": "bb_workdesk.permissions.has_worklist_permission",
+	"WD Task": "bb_workdesk.permissions.has_task_permission",
+	"WD Mistake": "bb_workdesk.permissions.has_mistake_permission",
+	"WD Weekly Review": "bb_workdesk.permissions.has_review_permission",
+}
+
+# Jobs (times are in the site's timezone)
+scheduler_events = {
+	"daily": ["bb_workdesk.services.voice.delete_unused_recordings"],
+	"cron": {
+		"5 0 * * *": ["bb_workdesk.services.scheduling.run_daily"],
+	},
+}
+
+# The app's pages
+website_route_rules = [
+	{"from_route": "/workdesk/<path:app_path>", "to_route": "workdesk"},
+]
+after_request = ["bb_workdesk.http.after_request"]

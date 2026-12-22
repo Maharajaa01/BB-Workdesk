@@ -1,0 +1,106 @@
+{
+ "actions": [],
+ "creation": "2026-12-22 13:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "mistake_response_hours",
+  "max_voice_seconds",
+  "week_starts_on",
+  "cb1",
+  "default_manager",
+  "default_senior_manager"
+ ],
+ "fields": [
+  {
+   "fieldname": "mistake_response_hours",
+   "fieldtype": "Int",
+   "label": "Hours to reply to a mistake",
+   "default": "24",
+   "reqd": 1,
+   "non_negative": 1,
+   "description": "Days off on the employee's Holiday List are not counted."
+  },
+  {
+   "fieldname": "max_voice_seconds",
+   "fieldtype": "Int",
+   "label": "Longest voice note (seconds)",
+   "default": "120",
+   "reqd": 1,
+   "non_negative": 1
+  },
+  {
+   "fieldname": "week_starts_on",
+   "fieldtype": "Select",
+   "label": "Week starts on",
+   "options": "Monday\nTuesday\nWednesday\nThursday\nFriday\nSaturday\nSunday",
+   "default": "Monday",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "default_manager",
+   "fieldtype": "Link",
+   "label": "Default manager",
+   "options": "User",
+   "ignore_user_permissions": 1,
+   "description": "Gets denied and unanswered mistakes."
+  },
+  {
+   "fieldname": "default_senior_manager",
+   "fieldtype": "Link",
+   "label": "Default senior manager",
+   "options": "User",
+   "ignore_user_permissions": 1,
+   "description": "Gets them when the manager is involved."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-22 13:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Bb Workdesk",
+ "name": "WD Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "Workdesk Manager",
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Helpdesk Manager",
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Workdesk Senior Manager",
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Helpdesk Senior Manager",
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Helpdesk MD",
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

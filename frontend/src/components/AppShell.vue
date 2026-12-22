@@ -1,0 +1,47 @@
+<script setup>
+import { computed } from 'vue'
+import IconHome from '~icons/lucide/home'
+import IconMe from '~icons/lucide/user-circle'
+import { session, tidyName } from '../session'
+import AppLogo from './AppLogo.vue'
+
+// at most five, whatever the role
+const tabs = computed(() => [
+  { to: '/', label: 'Home', icon: IconHome },
+  { to: '/me', label: 'Me', icon: IconMe },
+])
+</script>
+
+<template>
+  <div class="min-h-[100dvh]">
+    <aside class="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-slate-200 bg-white lg:flex">
+      <div class="flex h-16 items-center gap-3 px-5">
+        <AppLogo class="h-9 w-9" />
+        <span class="text-[16px] font-semibold text-slate-900">{{ __('Work Desk') }}</span>
+      </div>
+      <nav class="flex-1 space-y-1 px-3 py-2" :aria-label="__('Main')">
+        <RouterLink v-for="tab in tabs" :key="tab.to" v-slot="{ href, navigate, isExactActive }" :to="tab.to" custom>
+          <a :href="href" class="flex h-11 items-center gap-3 rounded-xl px-3 font-medium" :class="isExactActive ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50'" :aria-current="isExactActive ? 'page' : undefined" @click="navigate">
+            <component :is="tab.icon" class="h-5 w-5" aria-hidden="true" />{{ __(tab.label) }}
+          </a>
+        </RouterLink>
+      </nav>
+      <p class="truncate border-t border-slate-100 p-5 text-[14px] text-slate-600">{{ tidyName(session.boot.full_name) }}</p>
+    </aside>
+
+    <main class="px-4 pb-[calc(env(safe-area-inset-bottom)+9.5rem)] pt-[max(1rem,env(safe-area-inset-top))] lg:pb-24 lg:pl-64 lg:pr-8 lg:pt-8">
+      <div class="mx-auto max-w-2xl"><slot /></div>
+    </main>
+
+    <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" :aria-label="__('Main')">
+      <div class="mx-auto flex h-[4.25rem] max-w-lg">
+        <RouterLink v-for="tab in tabs" :key="tab.to" v-slot="{ href, navigate, isExactActive }" :to="tab.to" custom>
+          <a :href="href" class="flex flex-1 flex-col items-center justify-center gap-0.5 text-[12px] font-medium" :class="isExactActive ? 'text-brand-600' : 'text-slate-600'" :aria-current="isExactActive ? 'page' : undefined" @click="navigate">
+            <span class="grid h-8 w-14 place-items-center rounded-full" :class="isExactActive && 'bg-brand-50'"><component :is="tab.icon" class="h-[22px] w-[22px]" aria-hidden="true" /></span>
+            {{ __(tab.label) }}
+          </a>
+        </RouterLink>
+      </div>
+    </nav>
+  </div>
+</template>

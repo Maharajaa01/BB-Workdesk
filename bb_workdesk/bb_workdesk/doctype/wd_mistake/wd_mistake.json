@@ -1,0 +1,275 @@
+{
+ "actions": [],
+ "autoname": "WDM-.YYYY.-.#####",
+ "creation": "2026-12-22 13:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "employee",
+  "identified_by",
+  "task",
+  "cb1",
+  "mistake_date",
+  "status",
+  "sb_mistake",
+  "description",
+  "voice_note",
+  "sb_reply",
+  "respond_by",
+  "responded_on",
+  "cb2",
+  "denial_reason",
+  "denial_voice_note",
+  "sb_decision",
+  "escalation_reason",
+  "escalated_to",
+  "decided_by",
+  "decided_on",
+  "cb3",
+  "decision_note",
+  "decision_voice_note"
+ ],
+ "fields": [
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "ignore_user_permissions": 1,
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "identified_by",
+   "fieldtype": "Link",
+   "label": "Identified by",
+   "options": "Employee",
+   "ignore_user_permissions": 1,
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "task",
+   "fieldtype": "Link",
+   "label": "Task",
+   "options": "WD Task",
+   "ignore_user_permissions": 1,
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "mistake_date",
+   "fieldtype": "Date",
+   "label": "Mistake date",
+   "default": "Today",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Pending Response\nAccepted\nEscalated\nUpheld\nDismissed",
+   "default": "Pending Response",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_mistake",
+   "fieldtype": "Section Break",
+   "label": "Mistake"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description",
+   "read_only": 1
+  },
+  {
+   "fieldname": "voice_note",
+   "fieldtype": "Attach",
+   "label": "Voice note",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_reply",
+   "fieldtype": "Section Break",
+   "label": "Employee's reply"
+  },
+  {
+   "fieldname": "respond_by",
+   "fieldtype": "Datetime",
+   "label": "Respond by",
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "responded_on",
+   "fieldtype": "Datetime",
+   "label": "Responded on",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "denial_reason",
+   "fieldtype": "Small Text",
+   "label": "Denial reason",
+   "read_only": 1
+  },
+  {
+   "fieldname": "denial_voice_note",
+   "fieldtype": "Attach",
+   "label": "Denial voice note",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_decision",
+   "fieldtype": "Section Break",
+   "label": "Manager's decision"
+  },
+  {
+   "fieldname": "escalation_reason",
+   "fieldtype": "Select",
+   "label": "Escalation reason",
+   "options": "\nDenied\nNo Response",
+   "read_only": 1
+  },
+  {
+   "fieldname": "escalated_to",
+   "fieldtype": "Link",
+   "label": "Escalated to",
+   "options": "User",
+   "ignore_user_permissions": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "decided_by",
+   "fieldtype": "Link",
+   "label": "Decided by",
+   "options": "User",
+   "ignore_user_permissions": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "decided_on",
+   "fieldtype": "Datetime",
+   "label": "Decided on",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "decision_note",
+   "fieldtype": "Small Text",
+   "label": "Decision note",
+   "read_only": 1
+  },
+  {
+   "fieldname": "decision_voice_note",
+   "fieldtype": "Attach",
+   "label": "Decision voice note",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-22 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Bb Workdesk",
+ "name": "WD Mistake",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "Workdesk HR",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "HR Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "HR User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Workdesk Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Helpdesk Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Workdesk Senior Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Helpdesk Senior Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Helpdesk MD",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Workdesk Employee",
+   "read": 1
+  },
+  {
+   "role": "Employee",
+   "read": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "search_fields": "employee,identified_by",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

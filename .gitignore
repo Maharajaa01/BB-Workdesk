@@ -5,3 +5,6 @@
 tags
 node_modules
 __pycache__
+# made by the frontend build (bench build --app bb_workdesk)
+bb_workdesk/public/frontend/
+bb_workdesk/www/workdesk.html
