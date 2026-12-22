@@ -10,7 +10,8 @@
   "week_starts_on",
   "cb1",
   "default_manager",
-  "default_senior_manager"
+  "default_senior_manager",
+  "reviews_created_for"
  ],
  "fields": [
   {
@@ -57,12 +58,19 @@
    "options": "User",
    "ignore_user_permissions": 1,
    "description": "Gets them when the manager is involved."
+  },
+  {
+   "fieldname": "reviews_created_for",
+   "fieldtype": "Date",
+   "label": "Weekly reviews created for the week from",
+   "read_only": 1,
+   "hidden": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-22 13:00:00.000000",
+ "modified": "2026-12-22 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Bb Workdesk",
  "name": "WD Settings",

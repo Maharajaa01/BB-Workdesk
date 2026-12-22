@@ -2,9 +2,11 @@
 
 import frappe
 from frappe import _
-from frappe.utils import cint, getdate, today
+from frappe.utils import add_days, cint, getdate, today
 
-from bb_workdesk.constants import WEEKDAYS, Frequency
+from bb_workdesk import permissions
+from bb_workdesk.constants import TASK, WEEKDAYS, WORKLIST, Frequency, TaskStatus
+from bb_workdesk.services import scheduling
 
 
 def validate(doc):
@@ -63,3 +65,92 @@ def validate_schedule(doc):
 		doc.day_of_month = 0
 	if doc.frequency != Frequency.ONE_TIME:
 		doc.one_time_date = None
+
+
+# ------------------------------------------------------------------ screens for HR and managers
+FORM_FIELDS = (
+	"title",
+	"instructions",
+	"employee",
+	"checker",
+	"frequency",
+	*WEEKDAYS,
+	"day_of_month",
+	"one_time_date",
+	"start_date",
+	"end_date",
+	"voice_note",
+)
+
+
+def listing() -> dict:
+	from bb_workdesk.services.tasks import week_range
+
+	permissions.require(permissions.can_edit_worklists())
+	worklist = frappe.qb.DocType(WORKLIST)
+	person, checker = (frappe.qb.DocType("Employee").as_(name) for name in ("person", "checker_person"))
+	rows = (
+		frappe.qb.from_(worklist)
+		.left_join(person)
+		.on(person.name == worklist.employee)
+		.left_join(checker)
+		.on(checker.name == worklist.checker)
+		.select(
+			worklist.name,
+			worklist.title,
+			worklist.employee,
+			person.employee_name,
+			checker.employee_name.as_("checker_name"),
+			worklist.frequency,
+			*[worklist[day] for day in WEEKDAYS],
+			worklist.day_of_month,
+			worklist.one_time_date,
+			worklist.voice_note,
+			worklist.is_active,
+			worklist.stop_reason,
+		)
+		.orderby(worklist.title)
+		.run(as_dict=True)
+	)
+	start, _end = week_range(today())
+	week = []
+	for offset in range(7):
+		day = add_days(start, offset)
+		week.append({"key": WEEKDAYS[day.weekday()], "date": str(day)})
+	return {"today": today(), "week": week, "worklists": rows}
+
+
+def details(name) -> dict:
+	permissions.require(permissions.can_edit_worklists())
+	doc = frappe.get_doc(WORKLIST, name)
+	return {
+		"name": doc.name,
+		**{field: doc.get(field) for field in FORM_FIELDS},
+		"is_active": doc.is_active,
+		"stop_reason": doc.stop_reason,
+		"pending": frappe.db.count(TASK, {"worklist": name, "status": TaskStatus.PENDING}),
+	}
+
+
+def save(values: dict, name=None):
+	permissions.require(permissions.can_edit_worklists())
+	doc = frappe.get_doc(WORKLIST, name) if name else frappe.new_doc(WORKLIST)
+	doc.update({field: values[field] for field in FORM_FIELDS if field in values})
+	doc.save()
+	return doc
+
+
+def restart(name):
+	permissions.require(permissions.can_edit_worklists())
+	doc = frappe.get_doc(WORKLIST, name)
+	doc.is_active = 1
+	doc.save()
+	return doc
+
+
+def preview(values: dict) -> list[dict]:
+	permissions.require(permissions.can_edit_worklists())
+	draft = frappe._dict({field: values.get(field) for field in FORM_FIELDS})
+	if draft.frequency == Frequency.MONTHLY and not 1 <= cint(draft.day_of_month) <= 31:
+		return []
+	return scheduling.next_dates(draft)

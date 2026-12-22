@@ -102,6 +102,21 @@ class WorkCalendar:
 		return day
 
 
+def next_dates(worklist, count=4) -> list[dict]:
+	"""The next dates a worklist will fall on, as shown in the form before it is saved."""
+	start = max(getdate(today()), getdate(worklist.start_date or today()))
+	calendar = WorkCalendar([worklist.employee], start, start + timedelta(days=LOOK_AHEAD_DAYS))
+	dates, day = [], start
+	last = start + timedelta(days=LOOK_AHEAD_DAYS)
+	while len(dates) < count and day <= last:
+		if falls_on(worklist, day):
+			due = due_date_for(worklist.frequency, worklist.employee, day, calendar)
+			if due:
+				dates.append({"planned": str(day), "due": str(due), "moved": due != day})
+		day += ONE_DAY
+	return dates
+
+
 def add_working_hours(employee, start, hours):
 	"""`start` plus so many hours, leaving out whole days that are the employee's days off."""
 	calendar = WorkCalendar([employee], getdate(start), getdate(start))

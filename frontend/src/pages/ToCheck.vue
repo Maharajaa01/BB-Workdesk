@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { reactive, ref } from 'vue'
 import IconCheck from '~icons/lucide/check'
 import IconX from '~icons/lucide/x'
 import IconPlus from '~icons/lucide/plus'
@@ -8,9 +8,8 @@ import { get, post } from '../api'
 import AppButton from '../components/AppButton.vue'
 import EmptyState from '../components/EmptyState.vue'
 import MistakeCard from '../components/MistakeCard.vue'
-import NoteFields from '../components/NoteFields.vue'
 import PageState from '../components/PageState.vue'
-import PopUp from '../components/PopUp.vue'
+import RecordMistake from '../components/RecordMistake.vue'
 import VoicePlayer from '../components/VoicePlayer.vue'
 import { useLoader } from '../composables/useLoader'
 import { dateTime } from '../dates'
@@ -20,12 +19,7 @@ import { showNotice } from '../undo'
 
 const { data, error, load } = useLoader(() => get('mistakes.to_check'))
 const busy = ref('')
-const recording = ref(false)
-const saving = ref(false)
-const form = reactive({ open: false, task: null, employee: '', date: '', text: '', voice: '', error: '' })
-const title = computed(() => (form.task ? __('Mistake in {0}', [form.task.title]) : __('Record a mistake')))
-// India time, whatever the phone is set to
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
+const form = reactive({ open: false, task: null })
 
 async function correct(task) {
   busy.value = task.name
@@ -40,30 +34,10 @@ async function correct(task) {
 }
 
 function openForm(task = null) {
-  const people = data.value.people
-  Object.assign(form, { open: true, task, employee: people.length === 1 ? people[0].name : '', date: today(), text: '', voice: '', error: '' })
+  Object.assign(form, { open: true, task })
 }
 
-async function save() {
-  if (!form.task && !form.employee) return (form.error = __('Please choose the employee.'))
-  if (!form.text.trim() && !form.voice) return (form.error = __('Please describe the mistake or add a voice note.'))
-  form.error = ''
-  saving.value = true
-  try {
-    await post('mistakes.record_mistake', {
-      description: form.text,
-      voice_note: form.voice,
-      ...(form.task ? { task: form.task.name } : { employee: form.employee, mistake_date: form.date }),
-    })
-    form.open = false
-    showNotice(__('Mistake recorded'))
-    await Promise.all([load(), refreshCounts()])
-  } catch (reason) {
-    form.error = reason.message
-  } finally {
-    saving.value = false
-  }
-}
+const saved = () => Promise.all([load(), refreshCounts()])
 </script>
 
 <template>
@@ -93,28 +67,6 @@ async function save() {
       </section>
     </PageState>
 
-    <PopUp v-model="form.open" :title="title" :hint="form.task ? tidyName(form.task.employee_name) : ''">
-      <form class="space-y-4" @submit.prevent="save">
-        <template v-if="!form.task">
-          <label class="block">
-            <span class="mb-1.5 block text-[14px] font-medium text-slate-700">{{ __('Employee') }}</span>
-            <select v-model="form.employee" class="field">
-              <option value="" disabled>{{ __('Choose') }}</option>
-              <option v-for="person in data.people" :key="person.name" :value="person.name">{{ tidyName(person.employee_name) }}</option>
-            </select>
-          </label>
-          <label class="block">
-            <span class="mb-1.5 block text-[14px] font-medium text-slate-700">{{ __('Date') }}</span>
-            <input v-model="form.date" type="date" class="field" :max="today()" required />
-          </label>
-        </template>
-        <NoteFields v-model:text="form.text" v-model:voice="form.voice" :label="__('What was wrong?')" @busy="recording = $event" />
-        <p v-if="form.error" class="rounded-xl bg-red-50 px-4 py-3 text-[14px] text-red-700" role="alert">{{ form.error }}</p>
-        <div class="grid grid-cols-2 gap-3">
-          <AppButton variant="light" :disabled="saving" @click="form.open = false">{{ __('Back') }}</AppButton>
-          <AppButton type="submit" :loading="saving" :disabled="recording">{{ __('Save') }}</AppButton>
-        </div>
-      </form>
-    </PopUp>
+    <RecordMistake v-if="data" v-model="form.open" :task="form.task" :people="data.people" @saved="saved" />
   </div>
 </template>

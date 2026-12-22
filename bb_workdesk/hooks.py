@@ -274,6 +274,7 @@ scheduler_events = {
 	"hourly": ["bb_workdesk.services.mistakes.escalate_overdue"],
 	"cron": {
 		"5 0 * * *": ["bb_workdesk.services.scheduling.run_daily"],
+		"20 0 * * *": ["bb_workdesk.services.reviews.run_daily"],
 	},
 }
 

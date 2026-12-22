@@ -22,16 +22,19 @@ class TestHome(WorkdeskTestCase):
 		weekly = task("asha", title="Lab check", frequency="Weekly")
 		monthly = task("asha", title="Stock count", frequency="Monthly")
 		once = task("asha", title="Notice board", frequency="One Time")
+		later = task("asha", title="Return keys", frequency="Weekly", due_date=add_days(today(), 1))
 		other = task("bala", frequency="Daily")
 		with as_user("asha"):
 			work = my_work()
+		# on the last day of a week, tomorrow's work belongs to the next week
+		shown_later = {later.name} if tasks.week_range(today())[1] >= getdate(later.due_date) else set()
 		names = {tab: {row.name for row in work[tab]} for tab in ("daily", "weekly", "monthly")}
 		self.assertEqual(names["daily"], {todays_task(wl).name, once.name})
-		self.assertEqual((names["weekly"], names["monthly"]), ({weekly.name}, {monthly.name}))
+		self.assertEqual((names["weekly"], names["monthly"]), ({weekly.name, *shown_later}, {monthly.name}))
 		self.assertEqual([t.name for g in work["carried"] for t in g.tasks], [late.name])
 		self.assertEqual(work["carried"][0].tasks[0].days_pending, 1)
 		self.assertEqual(work["carried"][0].tasks[0].instructions, "Use the blue book")
-		self.assertEqual(work["pending_count"], 5)
+		self.assertEqual(work["pending_count"], 5)  # work due later is not pending yet
 		self.assertNotIn(other.name, frappe.as_json(work))
 
 	def test_only_confirmed_mistakes_are_counted(self):

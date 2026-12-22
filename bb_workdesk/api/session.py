@@ -20,6 +20,7 @@ def get_boot():
 		"employee": employee or None,
 		"has_access": bool(ctx.employee) or ctx.sees_all,
 		"is_checker": mistakes.is_checker(),
+		"sees_all": ctx.sees_all,
 		"is_hr": ctx.is_hr,
 		"is_manager": ctx.is_manager,
 		"is_senior": ctx.is_senior,

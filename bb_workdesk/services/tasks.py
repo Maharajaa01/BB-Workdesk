@@ -173,7 +173,8 @@ def my_work() -> dict:
 		"today": str(now),
 		"carried": group_repeats(carried),
 		**tabs,
-		"pending_count": sum(row.status == TaskStatus.PENDING for row in rows),
+		# the same rule as the manager's screens and reports: due by today and not done
+		"pending_count": sum(row.status == TaskStatus.PENDING and row.due_date <= now for row in rows),
 		"mistakes_this_month": frappe.db.count(
 			MISTAKE,
 			{

@@ -17,12 +17,14 @@ from bb_workdesk.constants import (
 	MANAGER_ROLES,
 	MISTAKE,
 	MISTAKE_STEPS,
+	REVIEW,
 	SENIOR_ROLES,
 	SETTINGS,
 	TASK,
 	WORKLIST,
 	CheckStatus,
 	MistakeStatus,
+	ReviewResult,
 	TaskStatus,
 )
 from bb_workdesk.services import notify
@@ -253,13 +255,13 @@ def decide(name, uphold: bool, note=None, voice_note=None):
 
 
 # ------------------------------------------------------------------ lists
-def _query(condition, *order):
+def query(condition, *order):
 	"""Mistakes with the names people know, in one query."""
 	m, t = frappe.qb.DocType(MISTAKE), frappe.qb.DocType(TASK)
 	employee = frappe.qb.DocType("Employee").as_("person")
 	finder = frappe.qb.DocType("Employee").as_("finder")
 	decider = frappe.qb.DocType("User").as_("decider")
-	query = (
+	rows = (
 		frappe.qb.from_(m)
 		.left_join(t)
 		.on(t.name == m.task)
@@ -296,8 +298,8 @@ def _query(condition, *order):
 		.limit(LIST_LIMIT)
 	)
 	for field, direction in order:
-		query = query.orderby(m[field], order=direction)
-	return query.run(as_dict=True)
+		rows = rows.orderby(m[field], order=direction)
+	return rows.run(as_dict=True)
 
 
 NEWEST = (("creation", Order.desc),)
@@ -308,13 +310,13 @@ def waiting_for_me() -> list[dict]:
 	me = permissions.get_context().employee
 	if not me:
 		return []
-	return _query(lambda m: (m.employee == me) & (m.status == MistakeStatus.PENDING), *OLDEST)
+	return query(lambda m: (m.employee == me) & (m.status == MistakeStatus.PENDING), *OLDEST)
 
 
 def against_me() -> list[dict]:
 	me = permissions.get_context().employee
 	permissions.require(bool(me))
-	return _query(lambda m: m.employee == me, *NEWEST)
+	return query(lambda m: m.employee == me, *NEWEST)
 
 
 def to_check() -> dict:
@@ -358,13 +360,13 @@ def to_check() -> dict:
 	return {
 		"tasks": tasks,
 		"people": people,
-		"recorded": _query(lambda m: m.identified_by == me, *NEWEST),
+		"recorded": query(lambda m: m.identified_by == me, *NEWEST),
 	}
 
 
 def escalated() -> list[dict]:
 	permissions.require(permissions.get_context().is_manager)
-	rows = _query(lambda m: m.status == MistakeStatus.ESCALATED, *OLDEST)
+	rows = query(lambda m: m.status == MistakeStatus.ESCALATED, *OLDEST)
 	for row in rows:
 		row.can_decide = permissions.can_decide_mistake(row)
 	return sorted(rows, key=lambda row: not row.can_decide)
@@ -394,4 +396,7 @@ def counts() -> dict:
 		)
 		or 0,
 		"to_decide": sum(row.can_decide for row in escalated()) if ctx.is_manager else 0,
+		"to_review": frappe.db.count(REVIEW, {"result": ReviewResult.PENDING, "employee": ["!=", ctx.employee or ""]})
+		if ctx.is_manager
+		else 0,
 	}

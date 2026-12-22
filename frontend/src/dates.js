@@ -32,5 +32,14 @@ export function seconds(value) {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
+/** Today in India, whatever the phone is set to. */
+export const todayInIndia = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
+
+const dayMonth = (day) => `${asUtc(day).getUTCDate()} ${__(MONTHS[asUtc(day).getUTCMonth()])}`
+
+/** "21 Dec – 27 Dec" */
+export const rangeLabel = (start, end) => `${dayMonth(start)} – ${dayMonth(end)}`
+export const monthLabel = (day) => new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(asUtc(day))
+
 /** "Tue 22 Dec, 3:20 pm" */
 export const dateTime = (datetime) => `${shortDate(datetime)}, ${clockTime(datetime)}`
