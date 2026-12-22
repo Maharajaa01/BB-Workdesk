@@ -31,3 +31,6 @@ export function seconds(value) {
   const total = Math.max(0, Math.floor(value))
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
+
+/** "Tue 22 Dec, 3:20 pm" */
+export const dateTime = (datetime) => `${shortDate(datetime)}, ${clockTime(datetime)}`

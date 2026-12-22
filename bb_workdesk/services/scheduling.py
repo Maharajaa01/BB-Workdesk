@@ -6,7 +6,7 @@ the database also enforces.
 """
 
 from calendar import monthrange
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 
 import frappe
 from frappe.utils import cint, getdate, today
@@ -100,6 +100,20 @@ class WorkCalendar:
 			if not self.is_holiday(employee, later):
 				return later
 		return day
+
+
+def add_working_hours(employee, start, hours):
+	"""`start` plus so many hours, leaving out whole days that are the employee's days off."""
+	calendar = WorkCalendar([employee], getdate(start), getdate(start))
+	moment, left = start, timedelta(hours=hours)
+	for _day in range(LOOK_AHEAD_DAYS):
+		midnight = datetime.combine(getdate(moment) + ONE_DAY, time.min)
+		if not calendar.is_holiday(employee, getdate(moment)):
+			if left <= midnight - moment:
+				return moment + left
+			left -= midnight - moment
+		moment = midnight
+	return start + timedelta(hours=hours)
 
 
 # ------------------------------------------------------------------ creating tasks

@@ -1,10 +1,11 @@
 <script setup>
-import { onMounted } from 'vue'
+import { onBeforeUnmount, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import IconOff from '~icons/lucide/wifi-off'
 import IconLock from '~icons/lucide/lock'
 import { logout } from './api'
-import { loadSession, session } from './session'
+import { loadSession, refreshToAnswer, session } from './session'
+import AnswerGate from './components/AnswerGate.vue'
 import AppButton from './components/AppButton.vue'
 import AppShell from './components/AppShell.vue'
 import EmptyState from './components/EmptyState.vue'
@@ -12,7 +13,21 @@ import NoticeBar from './components/NoticeBar.vue'
 import SkeletonCards from './components/SkeletonCards.vue'
 
 const route = useRoute()
-onMounted(() => !route.meta.public && loadSession())
+
+// Coming back after a while counts as opening the app again. A short switch to another app does
+// not, so nobody loses a form they are filling in.
+const AWAY = 5 * 60 * 1000
+let leftAt = 0
+function onVisibility() {
+  if (document.visibilityState === 'hidden') leftAt = Date.now()
+  else if (leftAt && Date.now() - leftAt > AWAY && session.boot) refreshToAnswer()
+}
+
+onMounted(() => {
+  if (!route.meta.public) loadSession()
+  document.addEventListener('visibilitychange', onVisibility)
+})
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisibility))
 </script>
 
 <template>
@@ -32,6 +47,7 @@ onMounted(() => !route.meta.public && loadSession())
       <AppButton variant="light" @click="logout">{{ __('Use another account') }}</AppButton>
     </EmptyState>
   </div>
+  <AnswerGate v-else-if="session.boot.to_answer.length" />
   <AppShell v-else><RouterView /></AppShell>
   <NoticeBar />
 </template>

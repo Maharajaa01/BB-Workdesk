@@ -12,6 +12,24 @@ export async function loadSession() {
   }
 }
 
+/** Keep the numbers on the bottom bar right after checking or deciding something. */
+export async function refreshCounts() {
+  try {
+    session.boot.counts = await get('mistakes.counts')
+  } catch {
+    // the numbers are refreshed again next time
+  }
+}
+
+/** New mistakes that arrived while the app was in the background. */
+export async function refreshToAnswer() {
+  try {
+    session.boot.to_answer = await get('mistakes.to_answer')
+  } catch {
+    // tried again the next time the app is opened
+  }
+}
+
 /** "S. ASHA" -> "S. Asha" */
 export function tidyName(name = '') {
   return (name || '').trim().toLowerCase().replace(/(^|[\s.])\p{L}/gu, (part) => part.toUpperCase())

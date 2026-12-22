@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import IconClock from '~icons/lucide/clock'
 import IconDone from '~icons/lucide/party-popper'
 import IconOff from '~icons/lucide/wifi-off'
@@ -12,6 +12,7 @@ import CarriedGroup from '../components/CarriedGroup.vue'
 import EmptyState from '../components/EmptyState.vue'
 import SkeletonCards from '../components/SkeletonCards.vue'
 import TaskCard from '../components/TaskCard.vue'
+import { useLoader } from '../composables/useLoader'
 import { shortDate } from '../dates'
 import { __ } from '../i18n'
 import { session, tidyName } from '../session'
@@ -22,8 +23,7 @@ const TABS = [
   { key: 'weekly', label: 'Weekly', empty: 'No weekly work this week' },
   { key: 'monthly', label: 'Monthly', empty: 'No monthly work yet this month' },
 ]
-const work = ref(null)
-const error = ref('')
+const { data: work, error, load } = useLoader(async () => (session.boot.employee ? get('tasks.my_work') : null))
 const tab = ref('daily')
 const busy = reactive(new Set())
 const current = computed(() => TABS.find(({ key }) => key === tab.value))
@@ -32,23 +32,6 @@ const hello = computed(() => {
   const hour = new Date().getHours()
   return hour < 12 ? __('Good morning') : hour < 17 ? __('Good afternoon') : __('Good evening')
 })
-
-let latest = 0
-async function load() {
-  if (!session.boot.employee) return
-  const mine = ++latest
-  try {
-    const result = await get('tasks.my_work')
-    if (mine !== latest) return
-    work.value = result
-    error.value = ''
-  } catch (reason) {
-    if (mine !== latest) return
-    // keep showing the list when only a refresh failed
-    if (work.value) showNotice(reason.message, { tone: 'error' })
-    else error.value = reason.message
-  }
-}
 
 async function change(method, task) {
   busy.add(task.name)
@@ -70,14 +53,6 @@ async function done(task) {
     showNotice(__('{0}: done', [task.title]), { undo: () => change('tasks.undo_done', task) })
   }
 }
-
-// phones keep the app open for days: refresh when it is opened again
-const onShow = () => document.visibilityState === 'visible' && load()
-onMounted(() => {
-  load()
-  document.addEventListener('visibilitychange', onShow)
-})
-onBeforeUnmount(() => document.removeEventListener('visibilitychange', onShow))
 </script>
 
 <template>
@@ -91,10 +66,10 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onShow))
           <dt class="flex items-center gap-1.5 text-[13px] text-white"><IconPending class="h-4 w-4 shrink-0" aria-hidden="true" />{{ __('Pending work') }}</dt>
           <dd class="mt-0.5 text-[26px] font-bold tabular-nums leading-tight">{{ work.pending_count }}</dd>
         </div>
-        <div class="rounded-2xl bg-white/15 p-3">
+        <RouterLink to="/mistakes" class="block rounded-2xl bg-white/15 p-3 transition hover:bg-white/25">
           <dt class="flex items-center gap-1.5 text-[13px] text-white"><IconMistake class="h-4 w-4 shrink-0" aria-hidden="true" />{{ __('Mistakes this month') }}</dt>
           <dd class="mt-0.5 text-[26px] font-bold tabular-nums leading-tight">{{ work.mistakes_this_month }}</dd>
-        </div>
+        </RouterLink>
       </dl>
     </header>
 

@@ -8,14 +8,21 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    AnswerGate: typeof import('./src/components/AnswerGate.vue')['default']
     AppButton: typeof import('./src/components/AppButton.vue')['default']
     AppLogo: typeof import('./src/components/AppLogo.vue')['default']
     AppShell: typeof import('./src/components/AppShell.vue')['default']
     CarriedGroup: typeof import('./src/components/CarriedGroup.vue')['default']
     EmptyState: typeof import('./src/components/EmptyState.vue')['default']
+    MistakeCard: typeof import('./src/components/MistakeCard.vue')['default']
+    MistakeHistory: typeof import('./src/components/MistakeHistory.vue')['default']
+    NoteFields: typeof import('./src/components/NoteFields.vue')['default']
     NoticeBar: typeof import('./src/components/NoticeBar.vue')['default']
+    PageState: typeof import('./src/components/PageState.vue')['default']
+    PopUp: typeof import('./src/components/PopUp.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    SaidBlock: typeof import('./src/components/SaidBlock.vue')['default']
     SkeletonCards: typeof import('./src/components/SkeletonCards.vue')['default']
     TaskCard: typeof import('./src/components/TaskCard.vue')['default']
     VoicePlayer: typeof import('./src/components/VoicePlayer.vue')['default']

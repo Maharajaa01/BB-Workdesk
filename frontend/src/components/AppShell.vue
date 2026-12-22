@@ -1,15 +1,24 @@
 <script setup>
 import { computed } from 'vue'
 import IconHome from '~icons/lucide/home'
+import IconMistake from '~icons/lucide/alert-triangle'
+import IconCheck from '~icons/lucide/clipboard-check'
+import IconDecide from '~icons/lucide/scale'
 import IconMe from '~icons/lucide/user-circle'
 import { session, tidyName } from '../session'
 import AppLogo from './AppLogo.vue'
 
 // at most five, whatever the role
-const tabs = computed(() => [
-  { to: '/', label: 'Home', icon: IconHome },
-  { to: '/me', label: 'Me', icon: IconMe },
-])
+const tabs = computed(() => {
+  const { employee, is_checker, is_manager, counts } = session.boot
+  return [
+    { to: '/', label: 'Home', icon: IconHome },
+    employee && { to: '/mistakes', label: 'Mistakes', icon: IconMistake },
+    is_checker && { to: '/check', label: 'To Check', icon: IconCheck, count: counts.to_check },
+    is_manager && { to: '/decide', label: 'Decide', icon: IconDecide, count: counts.to_decide },
+    { to: '/me', label: 'Me', icon: IconMe },
+  ].filter(Boolean)
+})
 </script>
 
 <template>
@@ -23,6 +32,7 @@ const tabs = computed(() => [
         <RouterLink v-for="tab in tabs" :key="tab.to" v-slot="{ href, navigate, isExactActive }" :to="tab.to" custom>
           <a :href="href" class="flex h-11 items-center gap-3 rounded-xl px-3 font-medium" :class="isExactActive ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50'" :aria-current="isExactActive ? 'page' : undefined" @click="navigate">
             <component :is="tab.icon" class="h-5 w-5" aria-hidden="true" />{{ __(tab.label) }}
+            <span v-if="tab.count" class="ml-auto grid h-6 min-w-[1.5rem] place-items-center rounded-full bg-red-600 px-1.5 text-[12px] font-semibold text-white">{{ tab.count }}</span>
           </a>
         </RouterLink>
       </nav>
@@ -37,7 +47,10 @@ const tabs = computed(() => [
       <div class="mx-auto flex h-[4.25rem] max-w-lg">
         <RouterLink v-for="tab in tabs" :key="tab.to" v-slot="{ href, navigate, isExactActive }" :to="tab.to" custom>
           <a :href="href" class="flex flex-1 flex-col items-center justify-center gap-0.5 text-[12px] font-medium" :class="isExactActive ? 'text-brand-600' : 'text-slate-600'" :aria-current="isExactActive ? 'page' : undefined" @click="navigate">
-            <span class="grid h-8 w-14 place-items-center rounded-full" :class="isExactActive && 'bg-brand-50'"><component :is="tab.icon" class="h-[22px] w-[22px]" aria-hidden="true" /></span>
+            <span class="relative grid h-8 w-14 place-items-center rounded-full" :class="isExactActive && 'bg-brand-50'">
+              <component :is="tab.icon" class="h-[22px] w-[22px]" aria-hidden="true" />
+              <span v-if="tab.count" class="absolute -top-0.5 right-1 grid h-5 min-w-[1.25rem] place-items-center rounded-full bg-red-600 px-1 text-[11px] font-semibold text-white">{{ tab.count }}</span>
+            </span>
             {{ __(tab.label) }}
           </a>
         </RouterLink>

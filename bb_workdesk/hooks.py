@@ -271,6 +271,7 @@ has_permission = {
 # Jobs (times are in the site's timezone)
 scheduler_events = {
 	"daily": ["bb_workdesk.services.voice.delete_unused_recordings"],
+	"hourly": ["bb_workdesk.services.mistakes.escalate_overdue"],
 	"cron": {
 		"5 0 * * *": ["bb_workdesk.services.scheduling.run_daily"],
 	},

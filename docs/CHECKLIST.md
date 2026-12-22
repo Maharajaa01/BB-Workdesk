@@ -1,6 +1,6 @@
 # Client requirement checklist
 
-Updated after each phase. Phases 1 (foundation), 2 (tasks) and 3 (employee app) are done.
+Updated after each phase. Phases 1 (foundation), 2 (tasks), 3 (employee app) and 4 (mistakes) are done.
 
 * **Done**: people can use it in the app.
 * **Data ready**: the DocTypes and rules exist.
@@ -14,10 +14,10 @@ Updated after each phase. Phases 1 (foundation), 2 (tasks) and 3 (employee app) 
 | R4 | Weekly mistakes | Not started | 6 | |
 | R5 | Monthly mistakes and who made them | Not started | 6 | |
 | R6 | Tap an employee to see mistakes and pending | Not started | 5 | |
-| R7 | Mistakes identified by an employee | Data ready | 4, 5 | `doctype/wd_mistake` |
-| R8 | Staff must acknowledge, otherwise goes to Manager | Data ready | 4 | `services/mistakes.py` |
-| R9 | Accept or deny on opening the app, Manager resolves denials | Data ready | 4 | `services/mistakes.py`, `permissions.py` |
-| R10 | Voice note for Manager | Server ready, recorder built | 4 | `frontend/src/components/VoiceRecorder.vue`, `services/voice.py`, `doctype/wd_mistake` |
+| R7 | Mistakes identified by an employee | Done for own list; profile in phase 5 | 4, 5 | `services/mistakes.py`, `frontend/src/pages/ToCheck.vue` |
+| R8 | Staff must acknowledge, otherwise goes to Manager | Done | 4 | `services/mistakes.py`, `hooks.py`, `frontend/src/components/AnswerGate.vue` |
+| R9 | Accept or deny on opening the app, Manager resolves denials | Done | 4 | `frontend/src/components/AnswerGate.vue`, `frontend/src/pages/Decide.vue`, `api/mistakes.py` |
+| R10 | Voice note for Manager | Done | 4 | `frontend/src/pages/Decide.vue`, `frontend/src/components/VoiceRecorder.vue`, `services/voice.py` |
 | R11 | Weekly report of no mistakes made and none noted | Data ready | 5, 6 | `doctype/wd_weekly_review` |
 | R12 | Manager reviews clean employees and their checkers | Data ready | 5 | `doctype/wd_weekly_review` |
 | R13 | Weekly worklist shows day and date | Data ready | 5 | `doctype/wd_worklist` |
