@@ -1,8 +1,6 @@
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import IconLeft from '~icons/lucide/chevron-left'
-import IconRight from '~icons/lucide/chevron-right'
 import IconPlus from '~icons/lucide/plus'
 import IconDone from '~icons/lucide/check-circle'
 import { get } from '../api'
@@ -11,6 +9,7 @@ import EmptyState from '../components/EmptyState.vue'
 import MistakeCard from '../components/MistakeCard.vue'
 import PageState from '../components/PageState.vue'
 import PageTitle from '../components/PageTitle.vue'
+import PeriodStepper from '../components/PeriodStepper.vue'
 import RecordMistake from '../components/RecordMistake.vue'
 import SaidBlock from '../components/SaidBlock.vue'
 import StaffTasks from '../components/StaffTasks.vue'
@@ -59,11 +58,7 @@ const recording = reactive({ open: false })
       <div class="grid grid-cols-3 rounded-2xl bg-slate-200/70 p-1" role="group" :aria-label="__('Period')">
         <button v-for="[key, text] in PERIODS" :key="key" type="button" class="min-h-[44px] rounded-xl text-[15px] font-semibold transition" :class="period === key ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-600'" :aria-pressed="period === key" @click="change({ period: key, day: undefined })">{{ __(text) }}</button>
       </div>
-      <div class="mt-3 flex items-center justify-between">
-        <button type="button" class="grid h-11 w-11 place-items-center rounded-full text-slate-700 hover:bg-slate-200/60" :aria-label="__('Earlier')" @click="change({ day: data.previous })"><IconLeft class="h-6 w-6" aria-hidden="true" /></button>
-        <p class="text-[16px] font-semibold text-slate-900" aria-live="polite">{{ label }}</p>
-        <button type="button" class="grid h-11 w-11 place-items-center rounded-full text-slate-700 hover:bg-slate-200/60 disabled:opacity-30" :aria-label="__('Later')" :disabled="!data.next" @click="change({ day: data.next })"><IconRight class="h-6 w-6" aria-hidden="true" /></button>
-      </div>
+      <PeriodStepper class="mt-3" :label="label" :next="data.next" @earlier="change({ day: data.previous })" @later="change({ day: data.next })" />
 
       <div class="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         <button v-for="tile in tiles" :key="tile.key" type="button" class="card p-3 text-left transition" :class="show === tile.key && '!border-brand-600 ring-1 ring-brand-600'" :aria-pressed="show === tile.key" @click="choose(tile.key)">

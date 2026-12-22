@@ -21,14 +21,14 @@ const tabs = computed(() => {
       { to: '/team', label: 'Team', icon: IconTeam },
       { to: '/worklists', label: 'Worklists', icon: IconWork },
       is_manager && { to: '/decide', label: 'Decide', icon: IconDecide, count: counts.to_decide },
-      { to: '/me', label: 'More', icon: IconMore, count: counts.to_check + counts.to_review, also: ['/mistakes', '/check', '/reviews', '/carried'] },
+      { to: '/me', label: 'More', icon: IconMore, count: counts.to_check + counts.to_review, also: ['/mistakes', '/check', '/reviews', '/carried', '/reports'] },
     ].filter(Boolean)
   }
   return [
     { to: '/', label: 'Home', icon: IconHome },
     employee && { to: '/mistakes', label: 'Mistakes', icon: IconMistake },
     is_checker && { to: '/check', label: 'To Check', icon: IconCheck, count: counts.to_check },
-    { to: '/me', label: 'Me', icon: IconMe },
+    { to: '/me', label: 'Me', icon: IconMe, also: ['/reports'] },
   ].filter(Boolean)
 })
 

@@ -5,7 +5,7 @@ import frappe
 from bb_workdesk.constants import ROLE_EMPLOYEE, ROLE_HR, ROLE_MANAGER, ROLE_SENIOR, SETTINGS
 
 ROLES = {ROLE_EMPLOYEE: 0, ROLE_HR: 1, ROLE_MANAGER: 1, ROLE_SENIOR: 1}  # role: desk access
-DEFAULTS = {"mistake_response_hours": 24, "max_voice_seconds": 120, "week_starts_on": "Monday"}
+DEFAULTS = {"mistake_response_hours": 24, "max_voice_seconds": 120, "week_starts_on": "Monday", "enable_push": 1}
 
 
 def before_install():

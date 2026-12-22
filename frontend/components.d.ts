@@ -20,6 +20,8 @@ declare module 'vue' {
     NoticeBar: typeof import('./src/components/NoticeBar.vue')['default']
     PageState: typeof import('./src/components/PageState.vue')['default']
     PageTitle: typeof import('./src/components/PageTitle.vue')['default']
+    PeriodStepper: typeof import('./src/components/PeriodStepper.vue')['default']
+    PhoneSetup: typeof import('./src/components/PhoneSetup.vue')['default']
     PopUp: typeof import('./src/components/PopUp.vue')['default']
     ReasonPopUp: typeof import('./src/components/ReasonPopUp.vue')['default']
     RecordMistake: typeof import('./src/components/RecordMistake.vue')['default']

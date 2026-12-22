@@ -1,8 +1,9 @@
-"""Frappe notifications for the mistake flow."""
+"""Notifications for the mistake flow: in Frappe, and on the phones of people who turned alerts on."""
 
 import frappe
 
 from bb_workdesk.constants import MISTAKE
+from bb_workdesk.services import push
 
 
 def user_of(employee) -> str | None:
@@ -30,6 +31,7 @@ def send(users, subject, mistake, link):
 					"link": link,
 				}
 			).insert(ignore_permissions=True)  # people cannot create notifications for others
+			push.send(user, subject, link, key=f"{mistake}:{subject}")
 		except Exception:
 			frappe.db.rollback(save_point="wd_notify")
 			frappe.log_error(title="Work Desk: notification not sent")

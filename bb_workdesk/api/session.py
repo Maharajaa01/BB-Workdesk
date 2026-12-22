@@ -4,7 +4,7 @@ import frappe
 
 from bb_workdesk.constants import SETTINGS
 from bb_workdesk.permissions import get_context
-from bb_workdesk.services import mistakes
+from bb_workdesk.services import mistakes, push
 
 
 @frappe.whitelist(methods=["GET"])
@@ -25,6 +25,7 @@ def get_boot():
 		"is_manager": ctx.is_manager,
 		"is_senior": ctx.is_senior,
 		"max_voice_seconds": settings.max_voice_seconds,
+		"push": push.public_config(),
 		# answered one by one before anything else opens
 		"to_answer": mistakes.waiting_for_me(),
 		"counts": mistakes.counts(),

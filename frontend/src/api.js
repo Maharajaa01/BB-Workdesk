@@ -44,10 +44,13 @@ async function send(url, options) {
 
 const headers = () => ({ Accept: 'application/json', 'X-Frappe-CSRF-Token': window.csrf_token || '' })
 
-export function get(name, args = {}) {
-  const query = new URLSearchParams(Object.entries(args).filter(([, value]) => value != null && value !== ''))
-  return send(`${PREFIX}${name}${query.size ? `?${query}` : ''}`, { headers: headers() })
+/** The address of a server call; empty values are left out. */
+export function methodUrl(name, args = {}) {
+  const query = new URLSearchParams(Object.entries(args).filter(([, value]) => value != null && value !== '')).toString()
+  return `${PREFIX}${name}${query && `?${query}`}`
 }
+
+export const get = (name, args) => send(methodUrl(name, args), { headers: headers() })
 
 export function post(name, args = {}) {
   return send(PREFIX + name, {

@@ -5,21 +5,29 @@ import IconRight from '~icons/lucide/chevron-right'
 import IconMistake from '~icons/lucide/alert-triangle'
 import IconCheck from '~icons/lucide/clipboard-check'
 import IconReview from '~icons/lucide/calendar-check'
+import IconReport from '~icons/lucide/bar-chart-3'
 import IconCarried from '~icons/lucide/history'
 import IconOut from '~icons/lucide/log-out'
-import { logout } from '../api'
+import { signOut } from '../push'
 import AppButton from '../components/AppButton.vue'
+import PhoneSetup from '../components/PhoneSetup.vue'
 import { session, tidyName } from '../session'
 
 const asking = ref(false)
+const leaving = ref(false)
+function leave() {
+  leaving.value = true
+  signOut()
+}
 const name = tidyName(session.boot.full_name)
 
 // HR and managers have more screens than fit on the bottom bar
 const links = computed(() => {
   const { employee, sees_all, is_manager, is_checker, counts } = session.boot
-  if (!sees_all) return []
+  if (!sees_all) return [{ to: '/reports', label: 'My reports', icon: IconReport }]
   return [
     { to: '/reviews', label: 'Weekly review', icon: IconReview, count: counts.to_review },
+    { to: '/reports', label: 'Reports', icon: IconReport },
     is_manager && { to: '/carried', label: 'Carried forward', icon: IconCarried },
     is_checker && { to: '/check', label: 'To check', icon: IconCheck, count: counts.to_check },
     employee && { to: '/mistakes', label: 'My mistakes', icon: IconMistake },
@@ -44,13 +52,14 @@ const links = computed(() => {
         <IconRight class="h-5 w-5 text-slate-400" :class="!link.count && 'ml-auto'" aria-hidden="true" />
       </RouterLink>
     </nav>
+    <PhoneSetup />
     <AppButton variant="light" class="w-full" @click="asking = true"><IconOut class="h-5 w-5" aria-hidden="true" />{{ __('Sign out') }}</AppButton>
     <Dialog v-model="asking" :options="{ size: 'sm' }">
       <template #body>
         <h2 class="px-5 pt-5 text-[18px] font-bold text-slate-900">{{ __('Sign out?') }}</h2>
         <div class="grid grid-cols-2 gap-3 p-5">
           <AppButton variant="light" @click="asking = false">{{ __('Stay') }}</AppButton>
-          <AppButton variant="danger" @click="logout">{{ __('Sign out') }}</AppButton>
+          <AppButton variant="danger" :loading="leaving" @click="leave">{{ __('Sign out') }}</AppButton>
         </div>
       </template>
     </Dialog>

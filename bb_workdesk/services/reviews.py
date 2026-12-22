@@ -45,8 +45,8 @@ def create_for_week(start) -> int:
 	end = getdate(add_days(start, 6))
 	created = 0
 	for review_type, employees in (
-		(ReviewType.EMPLOYEE, _clean_employees(start, end)),
-		(ReviewType.CHECKER, _silent_checkers(start, end)),
+		(ReviewType.EMPLOYEE, clean_employees(start, end)),
+		(ReviewType.CHECKER, silent_checkers(start, end)),
 	):
 		have = set(
 			frappe.get_all(REVIEW, {"week_start": start, "review_type": review_type}, pluck="employee")
@@ -66,7 +66,7 @@ def create_for_week(start) -> int:
 	return created
 
 
-def _clean_employees(start, end) -> set:
+def clean_employees(start, end, active_only=True) -> set:
 	"""Had work due that week, and no mistake that still stands."""
 	had_work = set(
 		frappe.get_all(
@@ -79,10 +79,11 @@ def _clean_employees(start, end) -> set:
 			distinct=True,
 		)
 	)
-	return _active(had_work) - _people_in_mistakes("employee", start, end, count_dismissed=False)
+	people = _active(had_work) if active_only else had_work
+	return people - _people_in_mistakes("employee", start, end, count_dismissed=False)
 
 
-def _silent_checkers(start, end) -> set:
+def silent_checkers(start, end, active_only=True) -> set:
 	"""Had finished work to check that week, and recorded nothing."""
 	had_checks = set(
 		frappe.get_all(
@@ -96,7 +97,8 @@ def _silent_checkers(start, end) -> set:
 			distinct=True,
 		)
 	)
-	return _active(had_checks) - _people_in_mistakes("identified_by", start, end, count_dismissed=True)
+	people = _active(had_checks) if active_only else had_checks
+	return people - _people_in_mistakes("identified_by", start, end, count_dismissed=True)
 
 
 def _active(employees) -> set:

@@ -1,9 +1,9 @@
 <script setup>
-import { onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import IconOff from '~icons/lucide/wifi-off'
 import IconLock from '~icons/lucide/lock'
-import { logout } from './api'
+import { signOut, startPush } from './push'
 import { loadSession, refreshToAnswer, session } from './session'
 import AnswerGate from './components/AnswerGate.vue'
 import AppButton from './components/AppButton.vue'
@@ -22,6 +22,11 @@ function onVisibility() {
   if (document.visibilityState === 'hidden') leftAt = Date.now()
   else if (leftAt && Date.now() - leftAt > AWAY && session.boot) refreshToAnswer()
 }
+
+watch(
+  () => session.boot,
+  (boot) => boot?.has_access && startPush(boot.push?.app_id, boot.user),
+)
 
 onMounted(() => {
   if (!route.meta.public) loadSession()
@@ -44,7 +49,7 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisibil
       :title="__('Your login is not ready yet')"
       :body="__('It is not linked to a staff record. Please ask HR to set it up.')"
     >
-      <AppButton variant="light" @click="logout">{{ __('Use another account') }}</AppButton>
+      <AppButton variant="light" @click="signOut">{{ __('Use another account') }}</AppButton>
     </EmptyState>
   </div>
   <AnswerGate v-else-if="session.boot.to_answer.length" />
