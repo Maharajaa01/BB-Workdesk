@@ -1,58 +1,34 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, ref } from 'vue'
+import IconNext from '~icons/lucide/chevron-right'
 import IconClock from '~icons/lucide/clock'
 import IconDone from '~icons/lucide/party-popper'
 import IconOff from '~icons/lucide/wifi-off'
 import IconPending from '~icons/lucide/clipboard-list'
 import IconMistake from '~icons/lucide/alert-triangle'
 import IconUser from '~icons/lucide/user-x'
-import { get, post } from '../api'
 import AppButton from '../components/AppButton.vue'
-import CarriedGroup from '../components/CarriedGroup.vue'
 import EmptyState from '../components/EmptyState.vue'
 import SkeletonCards from '../components/SkeletonCards.vue'
 import TaskCard from '../components/TaskCard.vue'
-import { useLoader } from '../composables/useLoader'
+import { useMyWork } from '../composables/useMyWork'
 import { shortDate } from '../dates'
 import { __ } from '../i18n'
 import { session, tidyName } from '../session'
-import { showNotice } from '../undo'
 
 const TABS = [
   { key: 'daily', label: 'Daily', empty: 'No daily work today' },
   { key: 'weekly', label: 'Weekly', empty: 'No weekly work this week' },
   { key: 'monthly', label: 'Monthly', empty: 'No monthly work yet this month' },
 ]
-const { data: work, error, load } = useLoader(async () => (session.boot.employee ? get('tasks.my_work') : null))
+const { work, error, load, busy, lateDays, done } = useMyWork()
 const tab = ref('daily')
-const busy = reactive(new Set())
 const current = computed(() => TABS.find(({ key }) => key === tab.value))
 const left = (key) => work.value[key].filter((task) => task.status === 'Pending').length
 const hello = computed(() => {
   const hour = new Date().getHours()
   return hour < 12 ? __('Good morning') : hour < 17 ? __('Good afternoon') : __('Good evening')
 })
-
-async function change(method, task) {
-  busy.add(task.name)
-  try {
-    await post(method, { name: task.name })
-    await load()
-    return true
-  } catch (reason) {
-    showNotice(reason.message, { tone: 'error' })
-    load()
-    return false
-  } finally {
-    busy.delete(task.name)
-  }
-}
-
-async function done(task) {
-  if (await change('tasks.mark_done', task)) {
-    showNotice(__('{0}: done', [task.title]), { undo: () => change('tasks.undo_done', task) })
-  }
-}
 </script>
 
 <template>
@@ -80,17 +56,14 @@ async function done(task) {
     <SkeletonCards v-else-if="!work" />
 
     <template v-else>
-      <section v-if="work.carried.length" aria-labelledby="carried">
-        <h2 id="carried" class="mb-2.5 flex items-center gap-2 text-[16px] font-semibold text-slate-900">
-          <IconClock class="h-5 w-5 text-amber-700" aria-hidden="true" />{{ __('Carried forward') }}
-        </h2>
-        <div class="space-y-3">
-          <template v-for="group in work.carried" :key="group.worklist || group.tasks[0].name">
-            <CarriedGroup v-if="group.count > 1" :group="group" :today="work.today" :busy="busy" @done="done" />
-            <TaskCard v-else class="border-amber-200" :task="group.tasks[0]" :today="work.today" :busy="busy.has(group.tasks[0].name)" @done="done" />
-          </template>
-        </div>
-      </section>
+      <RouterLink v-if="lateDays.length" to="/pending" class="flex min-h-[72px] items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 transition hover:bg-amber-100">
+        <IconClock class="h-6 w-6 shrink-0 text-amber-700" aria-hidden="true" />
+        <span class="min-w-0 flex-1">
+          <span class="block text-[16px] font-semibold leading-snug text-slate-900">{{ lateDays.length === 1 ? __('You have pending work for 1 day') : __('You have pending work for {0} days', [lateDays.length]) }}</span>
+          <span class="mt-0.5 block text-[14px] font-medium text-amber-800">{{ __('Tap to update') }}</span>
+        </span>
+        <IconNext class="h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
+      </RouterLink>
 
       <section>
         <div class="mb-3 grid grid-cols-3 rounded-2xl bg-slate-200/70 p-1" role="tablist" :aria-label="__('Work')">
@@ -111,7 +84,7 @@ async function done(task) {
           </button>
         </div>
         <div id="work-list" class="space-y-3" role="tabpanel" :aria-labelledby="`tab-${tab}`">
-          <TaskCard v-for="task in work[tab]" :key="task.name" :task="task" :today="work.today" :busy="busy.has(task.name)" @done="done" />
+          <TaskCard v-for="task in work[tab]" :key="task.name" :task="task" :today="work.today" :busy="busy.has(task.name)" @done="done" @none="done($event, 1)" />
           <EmptyState v-if="!work[tab].length" :icon="IconDone" :title="__(current.empty)" />
         </div>
       </section>

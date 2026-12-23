@@ -136,6 +136,7 @@ def my_work() -> dict:
 			task.status,
 			task.completed_on,
 			task.check_status,
+			task.no_work,
 			worklist.instructions,
 			worklist.voice_note,
 			worklist.employee.as_("worklist_employee"),
@@ -201,7 +202,8 @@ def week_range(day):
 	return start, add_days(start, 6)
 
 
-def complete(name, note=None):
+def complete(name, note=None, no_work=False):
+	"""Finish work. `no_work`: there was nothing to do that day; the checker sees it and can disagree."""
 	doc = frappe.get_doc(TASK, name, for_update=True)
 	permissions.require(permissions.can_complete_task(doc))
 	if doc.status == TaskStatus.COMPLETED:
@@ -210,6 +212,7 @@ def complete(name, note=None):
 		frappe.throw(_("This work is no longer pending. Please refresh and try again."))
 	doc.status = TaskStatus.COMPLETED
 	doc.completed_on = now_datetime()
+	doc.no_work = cint(no_work)
 	doc.completion_note = (note or "").strip() or None
 	# only the person whose work it is reaches this line
 	doc.save(ignore_permissions=True)
@@ -227,6 +230,7 @@ def undo_complete(name):
 		frappe.throw(_("It is too late to undo this. Please tell your checker or manager."))
 	doc.status = TaskStatus.PENDING
 	doc.completed_on = None
+	doc.no_work = 0
 	doc.completion_note = None
 	# only the person whose work it is reaches this line
 	doc.save(ignore_permissions=True)

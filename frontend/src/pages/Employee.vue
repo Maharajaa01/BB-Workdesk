@@ -31,11 +31,17 @@ const TILES = [
 ]
 // kept in the address, so going back shows the same thing
 const period = computed(() => route.query.period || 'month')
-const show = computed(() => (TILES.some(({ key }) => key === route.query.show) || route.query.show === 'missed_checks' ? route.query.show : 'pending'))
 const employee = route.params.employee
 const { data, error, load } = useLoader(() => get('team.employee_profile', { employee, period: period.value, day: route.query.day }))
 watch(() => [route.query.period, route.query.day], () => route.path.startsWith('/team/') && load())
-const tiles = computed(() => (data.value.missed_checks.length ? [...TILES, { key: 'missed_checks', label: 'Missed checks' }] : TILES))
+const PLANNED = { key: 'planned', label: 'Planned work' }
+const ahead = computed(() => data.value.start > data.value.today)
+const tiles = computed(() => {
+  if (ahead.value) return [PLANNED, ...TILES.filter(({ key }) => key === 'tasks')]
+  return [...TILES, ...(data.value.planned?.length ? [PLANNED] : []), ...(data.value.missed_checks.length ? [{ key: 'missed_checks', label: 'Missed checks' }] : [])]
+})
+const show = computed(() => (tiles.value.some(({ key }) => key === route.query.show) ? route.query.show : tiles.value[0].key))
+const planDates = ({ frequency, dates }) => (frequency === 'Daily' && dates.length > 1 ? __('Every working day ({0} days)', [dates.length]) : dates.map(shortDate).join(', '))
 const label = computed(() => {
   const { period: shown, start, end } = data.value
   return shown === 'day' ? shortDate(start) : shown === 'week' ? rangeLabel(start, end) : monthLabel(start)
@@ -62,7 +68,7 @@ const recording = reactive({ open: false })
 
       <div class="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         <button v-for="tile in tiles" :key="tile.key" type="button" class="card p-3 text-left transition" :class="show === tile.key && '!border-brand-600 ring-1 ring-brand-600'" :aria-pressed="show === tile.key" @click="choose(tile.key)">
-          <span class="block text-[24px] font-bold tabular-nums leading-tight text-slate-900">{{ data[tile.key].length }}</span>
+          <span class="block text-[24px] font-bold tabular-nums leading-tight text-slate-900">{{ (data[tile.key] || []).length }}</span>
           <span class="text-[14px] text-slate-600">{{ __(tile.label) }}</span>
         </button>
       </div>
@@ -72,8 +78,16 @@ const recording = reactive({ open: false })
           {{ __(tiles.find(({ key }) => key === show)?.label || 'Missed checks') }}
           <span v-if="show === 'pending' && data.pending_day !== data.today" class="font-normal text-slate-600">· {{ __('on {0}', [shortDate(data.pending_day)]) }}</span>
         </h2>
-        <EmptyState v-if="!data[show].length" :icon="IconDone" :title="__('Nothing here')" />
+        <p v-if="show === 'planned'" class="mb-3 text-[14px] text-slate-600">{{ __('Each work is given to the employee on its own day.') }}</p>
+        <EmptyState v-if="!data[show]?.length" :icon="IconDone" :title="__('Nothing here')" />
         <StaffTasks v-else-if="show === 'pending' || show === 'tasks'" :tasks="data[show]" @changed="load" />
+        <div v-else-if="show === 'planned'" class="space-y-3">
+          <RouterLink v-for="item in data.planned" :key="item.name" :to="`/worklists/${encodeURIComponent(item.name)}`" class="card block p-4 transition hover:border-brand-500">
+            <span class="block break-words text-[16px] font-semibold leading-snug text-slate-900">{{ item.title }}</span>
+            <span class="mt-0.5 block text-[14px] text-slate-600">{{ __(item.frequency) }} · {{ planDates(item) }}</span>
+            <span v-if="item.checker_name" class="block text-[14px] text-slate-600">{{ __('Checker: {0}', [tidyName(item.checker_name)]) }}</span>
+          </RouterLink>
+        </div>
         <div v-else-if="show === 'missed_checks'" class="space-y-3">
           <article v-for="item in data.missed_checks" :key="item.name" class="card p-4"><SaidBlock :who="__('Week {0}', [rangeLabel(item.week_start, item.week_end)])" :text="item.remarks" :voice="item.voice_note" /></article>
         </div>

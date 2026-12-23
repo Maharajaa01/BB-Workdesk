@@ -8,7 +8,17 @@ from bb_workdesk.api import worklists as wl_api
 from bb_workdesk.api.mistakes import record_mistake
 from bb_workdesk.constants import MISTAKE, REVIEW, SETTINGS, TASK, WORKLIST
 from bb_workdesk.services import reviews
-from bb_workdesk.tests.helpers import WorkdeskTestCase, as_user, email, emp, mistake, task, worklist
+from bb_workdesk.tests.helpers import (
+	RUN,
+	WorkdeskTestCase,
+	as_user,
+	email,
+	emp,
+	holiday_list,
+	mistake,
+	task,
+	worklist,
+)
 
 PEOPLE = {
 	"asha": (),
@@ -102,7 +112,31 @@ class TestTeam(WorkdeskTestCase):
 		self.assertEqual([r.name for r in past["pending"]], [t.name])
 		self.assertEqual(now["pending"], [])
 		self.assertEqual(getdate(past["next"]), getdate(month_start))
-		self.assertIsNone(now["next"])
+		self.assertGreater(getdate(now["next"]), getdate(today()))
+
+	def test_looking_ahead_shows_planned_work_without_creating_it(self):
+		first = get_first_day(add_days(today(), 60))
+		days = [add_days(first, n) for n in range(28)]
+		holiday_list("AHEAD", first, days[-1], days[7], days[8])  # the 8th and 9th
+		frappe.db.set_value("Employee", emp("asha"), "holiday_list", f"WDTEST{RUN}-AHEAD")
+		worklist("asha", "checker", title="Every day", start_date=first)
+		worklist("asha", title="By date", frequency="Weekly", dates_of_month="8,15", start_date=first)
+		worklist("asha", title="Undecided", frequency="Monthly", date_later=1)
+		stopped = worklist("asha", title="Stopped", start_date=first)
+		frappe.db.set_value(WORKLIST, stopped.name, "is_active", 0)
+		before = frappe.db.count(TASK, {"employee": emp("asha")})
+		with as_user("hr"):
+			month = api.employee_profile(emp("asha"), "month", str(first))
+			tenth = api.employee_profile(emp("asha"), "day", str(days[9]))
+			far = api.employee_profile(emp("asha"), "month", str(add_days(today(), 400)))
+		planned = {row["title"]: row for row in month["planned"]}
+		self.assertEqual(set(planned), {"Every day", "By date"})
+		self.assertEqual(planned["Every day"]["checker_name"], "checker")
+		self.assertNotIn(str(days[7]), planned["Every day"]["dates"])
+		self.assertEqual(planned["By date"]["dates"], [str(days[9]), str(days[14])])  # moved past the holidays
+		self.assertEqual({row["title"] for row in tenth["planned"]}, {"Every day", "By date"})
+		self.assertEqual((month["pending"], month["tasks"], far["next"]), ([], [], None))
+		self.assertEqual(frappe.db.count(TASK, {"employee": emp("asha")}), before)
 
 
 class TestWorklistScreens(WorkdeskTestCase):

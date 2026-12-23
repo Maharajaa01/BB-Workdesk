@@ -27,6 +27,11 @@ def preview_dates(values: dict | str):
 
 
 @frappe.whitelist(methods=["POST"])
+def choose_date(name: str, day: str):
+	return {"day": worklists.choose_date(name, day)}
+
+
+@frappe.whitelist(methods=["POST"])
 def stop_worklist(name: str, reason: str, cancel_pending: bool | int | str = False):
 	return {"cancelled": tasks.stop_worklist(name, reason, bool(cint(cancel_pending)))}
 

@@ -7,13 +7,14 @@ import AppButton from './AppButton.vue'
 import VoicePlayer from './VoicePlayer.vue'
 
 const props = defineProps({ task: { type: Object, required: true }, today: String, busy: Boolean, plain: Boolean })
-defineEmits(['done'])
+defineEmits(['done', 'none'])
 
 const open = ref(false)
 const completed = computed(() => props.task.status === 'Completed')
 const when = computed(() => {
   const { completed_on, pending_label, due_date } = props.task
   if (!completed.value) return pending_label || dueLabel(due_date, props.today)
+  if (props.task.no_work) return __('No work, {0}', [shortDate(completed_on)])
   return completed_on.slice(0, 10) === props.today
     ? __('Done at {0}', [clockTime(completed_on)])
     : __('Done on {0}', [shortDate(completed_on)])
@@ -35,6 +36,7 @@ const when = computed(() => {
         <IconCheck v-if="!busy" class="h-5 w-5" aria-hidden="true" />{{ __('Done') }}
       </AppButton>
     </div>
+    <button v-if="!completed" type="button" class="mt-1 min-h-[44px] text-[14px] font-semibold text-slate-600 hover:text-slate-900 disabled:opacity-50" :disabled="busy" :aria-label="__('{0}: there was no work', [task.title])" @click="$emit('none', task)">{{ __('No work') }}</button>
     <template v-if="!plain && !completed">
       <button v-if="task.instructions" type="button" class="mt-2 block min-h-[44px] w-full text-left text-[14px] text-slate-600" :aria-expanded="open" @click="open = !open">
         <span class="whitespace-pre-line break-words" :class="!open && 'line-clamp-2'">{{ task.instructions }}</span>

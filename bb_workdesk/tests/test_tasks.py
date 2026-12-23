@@ -4,8 +4,9 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import add_days, get_first_day, getdate, today
 
-from bb_workdesk.api.tasks import cancel_task, carried_forward, remove_tasks
-from bb_workdesk.api.worklists import stop_worklist
+from bb_workdesk.api.mistakes import to_check
+from bb_workdesk.api.tasks import cancel_task, carried_forward, mark_done, my_work, remove_tasks, undo_done
+from bb_workdesk.api.worklists import choose_date, get_worklist, list_worklists, stop_worklist
 from bb_workdesk.constants import TASK, WORKLIST
 from bb_workdesk.services import scheduling, tasks
 from bb_workdesk.tests.helpers import WorkdeskTestCase, as_user, email, emp, holiday_list, task, worklist
@@ -344,3 +345,68 @@ class TestRemove(ScheduleCase):
 				with self.assertRaises(frappe.ValidationError):
 					remove_tasks(names, reason)
 		self.assertEqual(frappe.db.get_value(TASK, old.name, "status"), "Pending")
+
+
+class TestDatesAndNoWork(ScheduleCase):
+	def test_several_dates_of_the_month(self):
+		for frequency in ("Weekly", "Monthly"):
+			with self.subTest(frequency):
+				name = self.plan(D(2027, 1, 1), frequency=frequency, dates_of_month="29, 8 15,22,8", monday=1)
+				self.assertEqual(frappe.db.get_value(WORKLIST, name, ["dates_of_month", "monday"]), ("8,15,22,29", 0))
+				self.run_job(name, D(2027, 2, 28))
+				days = [D(2027, 1, d) for d in (8, 15, 22, 29)] + [D(2027, 2, d) for d in (8, 15, 22, 28)]
+				self.assertEqual(self.dates(name), days)
+
+	def test_wrong_dates_are_refused(self):
+		for wrong in ("0", "32", "8,x", "-1"):
+			with self.subTest(wrong), self.assertRaises(frappe.ValidationError):
+				worklist("asha", frequency="Monthly", dates_of_month=wrong)
+
+	def test_changing_the_plan_clears_the_old_one(self):
+		wl = worklist("asha", frequency="Weekly", dates_of_month="8,15")
+		wl.update({"dates_of_month": "", "friday": 1})
+		wl.save(ignore_permissions=True)
+		self.assertEqual((wl.dates_of_month, wl.friday), (None, 1))
+		wl.update({"frequency": "Daily", "date_later": 1})
+		wl.save(ignore_permissions=True)
+		self.assertEqual((wl.date_later, wl.friday), (0, 0))
+
+	def test_date_decided_later(self):
+		wl = worklist("asha", "checker", frequency="Monthly", date_later=1)
+		self.run_job(wl.name, add_days(today(), 40))
+		self.assertEqual(self.dates(wl.name), [])
+		day = add_days(today(), 3)
+		with as_user("asha"), self.assertRaises(frappe.PermissionError):
+			choose_date(wl.name, day)
+		with as_user("hr"):
+			choose_date(wl.name, day)
+			for wrong in (day, add_days(today(), -1)):  # planned already, and in the past
+				with self.subTest(wrong), self.assertRaises(frappe.ValidationError):
+					choose_date(wl.name, wrong)
+			row = next(w for w in list_worklists()["worklists"] if w.name == wl.name)
+			self.assertEqual([getdate(d) for d in row.planned], [getdate(day)])
+			self.assertEqual([getdate(d) for d in get_worklist(wl.name)["planned"]], [getdate(day)])
+			with self.assertRaises(frappe.ValidationError):
+				choose_date(worklist("asha").name, day)
+		self.assertEqual(self.dates(wl.name, "due_date"), [getdate(day)])
+
+	def test_nothing_before_a_later_start(self):
+		wl = worklist("asha", frequency="Daily", start_date=add_days(today(), 5))
+		self.assertEqual(self.dates(wl.name), [])
+		self.run_job(wl.name, add_days(today(), 6))
+		self.assertEqual(self.dates(wl.name), [getdate(add_days(today(), n)) for n in (5, 6)])
+		later = worklist("asha", frequency="Weekly", date_later=1, start_date=add_days(today(), 5))
+		with as_user("hr"), self.assertRaises(frappe.ValidationError):
+			choose_date(later.name, today())
+
+	def test_no_work_goes_to_the_checker(self):
+		t = task("asha", "checker")
+		with as_user("asha"):
+			mark_done(t.name, no_work=1)
+			self.assertEqual(my_work()["pending_count"], 0)
+		with as_user("checker"):
+			row = next(r for r in to_check()["tasks"] if r.name == t.name)
+			self.assertEqual(row.no_work, 1)
+		with as_user("asha"):
+			undo_done(t.name)
+		self.assertEqual(frappe.db.get_value(TASK, t.name, ["status", "no_work"]), ("Pending", 0))

@@ -12,7 +12,6 @@ declare module 'vue' {
     AppButton: typeof import('./src/components/AppButton.vue')['default']
     AppLogo: typeof import('./src/components/AppLogo.vue')['default']
     AppShell: typeof import('./src/components/AppShell.vue')['default']
-    CarriedGroup: typeof import('./src/components/CarriedGroup.vue')['default']
     EmptyState: typeof import('./src/components/EmptyState.vue')['default']
     MistakeCard: typeof import('./src/components/MistakeCard.vue')['default']
     MistakeHistory: typeof import('./src/components/MistakeHistory.vue')['default']

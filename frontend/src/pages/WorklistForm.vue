@@ -20,8 +20,23 @@ const WEEKDAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'satur
 const form = reactive({
   title: '', instructions: '', employee: '', checker: '', frequency: 'Daily',
   ...Object.fromEntries(WEEKDAYS.map((day) => [day, 0])),
-  day_of_month: 1, one_time_date: todayInIndia(), start_date: todayInIndia(), end_date: '', voice_note: '',
+  day_of_month: 1, dates_of_month: '', date_later: 0, one_time_date: todayInIndia(), start_date: todayInIndia(), end_date: '', voice_note: '',
 })
+const plan = ref('days') // how weekly and monthly work is planned: days, dates or later
+const chosen = ref([]) // dates of the month
+const PLANS = { Weekly: { days: 'Days', dates: 'Dates', later: 'Decide later' }, Monthly: { dates: 'Dates', later: 'Decide later' } }
+const by = computed(() => (PLANS[form.frequency] ? (PLANS[form.frequency][plan.value] ? plan.value : 'dates') : ''))
+const toggleDate = (day) => (chosen.value = chosen.value.includes(day) ? chosen.value.filter((other) => other !== day) : [...chosen.value, day].sort((a, b) => a - b))
+/** What is sent to the server: only the way of planning that is on the screen. */
+const values = () => ({
+  ...form,
+  ...(by.value === 'days' ? {} : Object.fromEntries(WEEKDAYS.map((day) => [day, 0]))),
+  dates_of_month: by.value === 'dates' ? chosen.value.join(',') : '',
+  day_of_month: by.value === 'dates' ? chosen.value[0] || 0 : 0,
+  date_later: by.value === 'later' ? 1 : 0,
+})
+const newDate = ref('')
+const planning = ref(false)
 const people = ref(null)
 const saved = ref(null) // the worklist as it is on the server
 const loadError = ref('')
@@ -41,7 +56,8 @@ async function load() {
     if (worklist) {
       saved.value = worklist
       for (const key of Object.keys(form)) form[key] = worklist[key] ?? ''
-      form.day_of_month = worklist.day_of_month || 1
+      chosen.value = String(worklist.dates_of_month || worklist.day_of_month || '').split(',').filter(Boolean).map(Number)
+      plan.value = worklist.date_later ? 'later' : worklist.dates_of_month ? 'dates' : 'days'
       form.one_time_date = worklist.one_time_date || todayInIndia()
     }
     people.value = staff
@@ -61,14 +77,14 @@ const active = computed(() => !saved.value || saved.value.is_active)
 let timer
 let latest = 0
 watch(
-  () => [people.value, form.employee, form.frequency, form.day_of_month, form.one_time_date, form.start_date, form.end_date, ...WEEKDAYS.map((day) => form[day])],
+  () => [people.value, form.employee, form.frequency, by.value, chosen.value, form.one_time_date, form.start_date, form.end_date, ...WEEKDAYS.map((day) => form[day])],
   () => {
     clearTimeout(timer)
     const mine = ++latest
     timer = setTimeout(async () => {
       if (!people.value || !form.employee) return (dates.value = [])
       try {
-        const result = await post('worklists.preview_dates', { values: { ...form } })
+        const result = await post('worklists.preview_dates', { values: values() })
         if (mine === latest) dates.value = result
       } catch {
         if (mine === latest) dates.value = []
@@ -81,7 +97,8 @@ function submit() {
   error.value = ''
   if (!form.title.trim()) return (error.value = __('Please enter a title.'))
   if (!form.employee) return (error.value = __('Please choose the employee.'))
-  if (form.frequency === 'Weekly' && !WEEKDAYS.some((day) => form[day])) return (error.value = __('Please choose at least one day of the week.'))
+  if (by.value === 'dates' && !chosen.value.length) return (error.value = __('Please choose at least one date.'))
+  if (by.value === 'days' && !WEEKDAYS.some((day) => form[day])) return (error.value = __('Please choose at least one day of the week.'))
   if (!form.voice_note) return (reminding.value = true)
   save()
 }
@@ -90,13 +107,28 @@ async function save() {
   reminding.value = false
   saving.value = true
   try {
-    await post('worklists.save_worklist', { values: { ...form }, name })
+    await post('worklists.save_worklist', { values: values(), name })
     showNotice(__('Worklist saved'))
     router.replace({ path: '/worklists', query: { tab: form.frequency === 'One Time' ? 'Daily' : form.frequency } })
   } catch (reason) {
     error.value = reason.message
   } finally {
     saving.value = false
+  }
+}
+
+async function addDate() {
+  planning.value = true
+  error.value = ''
+  try {
+    const { day } = await post('worklists.choose_date', { name, day: newDate.value })
+    showNotice(__('Work planned for {0}', [shortDate(day)]))
+    newDate.value = ''
+    saved.value = await get('worklists.get_worklist', { name })
+  } catch (reason) {
+    showNotice(reason.message, { tone: 'error' })
+  } finally {
+    planning.value = false
   }
 }
 
@@ -126,6 +158,11 @@ async function restart() {
     <PageTitle :title="name ? __('Edit worklist') : __('New worklist')" back="/worklists" />
     <PageState :error="loadError" :ready="!!people" @retry="load">
       <p v-if="!active" class="mb-4 rounded-xl bg-slate-200/70 px-4 py-3 text-[14px] text-slate-700">{{ __('Stopped: {0}', [saved.stop_reason || '']) }}</p>
+      <form v-if="active && saved?.date_later" class="card mb-4 space-y-3 p-4 sm:p-5" @submit.prevent="addDate">
+        <p v-if="saved.planned.length" class="text-[15px] text-slate-800">{{ __('Planned: {0}', [saved.planned.map(shortDate).join(', ')]) }}</p>
+        <label class="block"><span class="label">{{ __('Choose the date for this work') }}</span><input v-model="newDate" type="date" class="field" :min="saved.start_date > todayInIndia() ? saved.start_date : todayInIndia()" :max="saved.end_date || undefined" required /></label>
+        <AppButton type="submit" class="w-full" :loading="planning">{{ __('Add this date') }}</AppButton>
+      </form>
       <form class="card space-y-5 p-4 sm:p-5" @submit.prevent="submit">
         <label class="block"><span class="label">{{ __('Work') }}</span><input v-model="form.title" class="field" maxlength="140" /></label>
         <label class="block"><span class="label">{{ __('Employee') }}</span>
@@ -141,16 +178,26 @@ async function restart() {
             <button v-for="item in FREQUENCIES" :key="item" type="button" class="choice" :class="form.frequency === item && 'choice-on'" :aria-pressed="form.frequency === item" @click="form.frequency = item">{{ item === 'One Time' ? __('One time') : __(item) }}</button>
           </div>
         </fieldset>
-        <fieldset v-if="form.frequency === 'Weekly'">
+        <fieldset v-if="by">
+          <legend class="label">{{ __('Plan by') }}</legend>
+          <div class="grid gap-2" :class="form.frequency === 'Weekly' ? 'grid-cols-3' : 'grid-cols-2'">
+            <button v-for="(text, key) in PLANS[form.frequency]" :key="key" type="button" class="choice" :class="by === key && 'choice-on'" :aria-pressed="by === key" @click="plan = key">{{ __(text) }}</button>
+          </div>
+          <p v-if="by === 'later'" class="mt-1 text-[13px] text-slate-600">{{ __('No work is created until you choose a date here after saving.') }}</p>
+        </fieldset>
+        <fieldset v-if="by === 'days'">
           <legend class="label">{{ __('Days') }}</legend>
           <div class="grid grid-cols-4 gap-2 sm:grid-cols-7">
             <button v-for="day in WEEKDAYS" :key="day" type="button" class="choice !px-0" :class="form[day] && 'choice-on'" :aria-pressed="!!form[day]" @click="form[day] = form[day] ? 0 : 1">{{ __(day.charAt(0).toUpperCase() + day.slice(1, 3)) }}</button>
           </div>
         </fieldset>
-        <label v-if="form.frequency === 'Monthly'" class="block"><span class="label">{{ __('Date of the month') }}</span>
-          <select v-model.number="form.day_of_month" class="field"><option v-for="day in 31" :key="day" :value="day">{{ day }}</option></select>
-          <span v-if="form.day_of_month > 28" class="mt-1 block text-[13px] text-slate-600">{{ __('In shorter months it falls on the last day.') }}</span>
-        </label>
+        <fieldset v-if="by === 'dates'">
+          <legend class="label">{{ __('Dates of the month') }}</legend>
+          <div class="grid grid-cols-7 gap-1.5">
+            <button v-for="day in 31" :key="day" type="button" class="choice !px-0" :class="chosen.includes(day) && 'choice-on'" :aria-pressed="chosen.includes(day)" @click="toggleDate(day)">{{ day }}</button>
+          </div>
+          <p v-if="chosen.some((day) => day > 28)" class="mt-1 text-[13px] text-slate-600">{{ __('In shorter months it falls on the last day.') }}</p>
+        </fieldset>
         <label v-if="form.frequency === 'One Time'" class="block"><span class="label">{{ __('Date') }}</span><input v-model="form.one_time_date" type="date" class="field" required /></label>
         <div v-else class="grid gap-5 sm:grid-cols-2">
           <label class="block"><span class="label">{{ __('Start date') }}</span><input v-model="form.start_date" type="date" class="field" required /></label>

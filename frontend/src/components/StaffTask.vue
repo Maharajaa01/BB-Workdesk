@@ -8,7 +8,8 @@ import { tidyName } from '../session'
 const props = defineProps({ task: { type: Object, required: true }, named: Boolean })
 const CHECKS = { Correct: 'Checked: correct', 'Mistake Found': 'Checked: mistake found' }
 const state = computed(() => {
-  const { status, pending_label, completed_on } = props.task
+  const { status, pending_label, completed_on, no_work } = props.task
+  if (no_work) return { text: __('No work, marked {0}', [dateTime(completed_on)]), look: 'text-slate-800' }
   if (status === 'Completed') return { text: __('Done {0}', [dateTime(completed_on)]), look: 'text-emerald-700' }
   if (status === 'Pending') return { text: pending_label || __('Pending'), look: 'font-medium text-amber-800' }
   return { text: status === 'Cancelled' ? __('Cancelled') : __('Deleted'), look: 'text-slate-600' }

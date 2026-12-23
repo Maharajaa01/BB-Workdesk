@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 const routes = [
   { path: '/', name: 'home', component: () => import('./pages/Home.vue') },
+  { path: '/pending', component: () => import('./pages/Pending.vue') },
   { path: '/mistakes', name: 'mistakes', component: () => import('./pages/Mistakes.vue') },
   { path: '/check', name: 'check', component: () => import('./pages/ToCheck.vue') },
   { path: '/decide', name: 'decide', component: () => import('./pages/Decide.vue') },

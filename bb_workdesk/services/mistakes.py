@@ -337,6 +337,7 @@ def to_check() -> dict:
 			task.due_date,
 			task.completed_on,
 			task.completion_note,
+			task.no_work,
 			worklist.instructions,
 			worklist.voice_note,
 		)

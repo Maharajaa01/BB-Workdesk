@@ -23,8 +23,10 @@ const found = computed(() => {
   return data.value.worklists.filter((item) => `${item.title} ${item.employee_name}`.toLowerCase().includes(wanted))
 })
 const running = (frequency) => found.value.filter((item) => item.is_active && item.frequency === frequency)
-const monthly = computed(() => running('Monthly').sort((a, b) => a.day_of_month - b.day_of_month))
+const monthly = computed(() => running('Monthly').filter((item) => !item.date_later).sort((a, b) => a.day_of_month - b.day_of_month))
 const oneTime = computed(() => running('One Time').sort((a, b) => (a.one_time_date < b.one_time_date ? 1 : -1)))
+const undated = computed(() => running(tab.value).filter((item) => item.date_later))
+const weeklyByDate = computed(() => running('Weekly').filter((item) => item.dates_of_month))
 const stopped = computed(() => found.value.filter((item) => !item.is_active && (item.frequency === tab.value || (tab.value === 'Daily' && item.frequency === 'One Time'))))
 const days = computed(() => data.value.week.map((day) => ({ ...day, items: running('Weekly').filter((item) => item[day.key]) })))
 </script>
@@ -49,14 +51,22 @@ const days = computed(() => data.value.week.map((day) => ({ ...day, items: runni
             <div v-if="day.items.length" class="space-y-3"><WorklistCard v-for="item in day.items" :key="item.name" :worklist="item" /></div>
             <p v-else class="text-[14px] text-slate-600">{{ __('No weekly work') }}</p>
           </section>
+          <template v-if="weeklyByDate.length">
+            <h2 class="pt-3 text-[16px] font-semibold text-slate-900">{{ __('On dates of the month') }}</h2>
+            <WorklistCard v-for="item in weeklyByDate" :key="item.name" :worklist="item" />
+          </template>
         </template>
         <template v-else>
           <WorklistCard v-for="item in tab === 'Daily' ? running('Daily') : monthly" :key="item.name" :worklist="item" />
-          <EmptyState v-if="!(tab === 'Daily' ? running('Daily') : monthly).length" :icon="IconList" :title="tab === 'Daily' ? __('No daily worklists') : __('No monthly worklists')" />
+          <EmptyState v-if="!(tab === 'Daily' ? running('Daily') : monthly).length && !undated.length" :icon="IconList" :title="tab === 'Daily' ? __('No daily worklists') : __('No monthly worklists')" />
           <template v-if="tab === 'Daily' && oneTime.length">
             <h2 class="pt-3 text-[16px] font-semibold text-slate-900">{{ __('One time') }}</h2>
             <WorklistCard v-for="item in oneTime" :key="item.name" :worklist="item" />
           </template>
+        </template>
+        <template v-if="undated.length">
+          <h2 class="pt-3 text-[16px] font-semibold text-slate-900">{{ __('Date decided later') }}</h2>
+          <WorklistCard v-for="item in undated" :key="item.name" :worklist="item" />
         </template>
         <template v-if="stopped.length">
           <h2 class="pt-3 text-[16px] font-semibold text-slate-900">{{ __('Stopped') }}</h2>

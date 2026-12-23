@@ -16,10 +16,11 @@ from bb_workdesk.constants import (
 	ReviewType,
 	TaskStatus,
 )
-from bb_workdesk.services import mistakes
+from bb_workdesk.services import mistakes, scheduling
 from bb_workdesk.services.tasks import CONFIRMED, pending_label, was_pending_on, week_range
 
 LIST_LIMIT = 500
+PLAN_AHEAD_DAYS = 365
 
 
 def tasks(condition, newest_first=False) -> list[dict]:
@@ -43,6 +44,7 @@ def tasks(condition, newest_first=False) -> list[dict]:
 			task.status,
 			task.completed_on,
 			task.check_status,
+			task.no_work,
 			task.close_reason,
 		)
 		.where(condition(task))
@@ -132,6 +134,20 @@ def overview_list(kind) -> dict:
 
 
 # ------------------------------------------------------------------ one employee
+def _planned(employee, start, end) -> list[dict]:
+	"""Work still to come, for looking ahead."""
+	rows = scheduling.planned_work(employee, start, end)
+	checkers = list({row["checker"] for row in rows if row["checker"]})
+	names = (
+		dict(frappe.get_all("Employee", {"name": ["in", checkers]}, ["name", "employee_name"], as_list=True))
+		if checkers
+		else {}
+	)
+	for row in rows:
+		row["checker_name"] = names.get(row.pop("checker"))
+	return rows
+
+
 def period_range(period, day):
 	day = getdate(day or today())
 	if period == "day":
@@ -176,7 +192,8 @@ def profile(employee, period="month", day=None) -> dict:
 		"end": end,
 		"today": today(),
 		"previous": add_months(start, -1) if period == "month" else add_days(start, -1),
-		"next": add_days(end, 1) if end < getdate(today()) else None,
+		"next": add_days(end, 1) if end < add_days(getdate(today()), PLAN_AHEAD_DAYS) else None,
+		"planned": _planned(employee, start, end),
 		"pending_day": pending_day,
 		"pending": [] if start > pending_day else tasks(lambda t: (t.employee == employee) & was_pending_on(t, pending_day)),
 		"tasks": tasks(

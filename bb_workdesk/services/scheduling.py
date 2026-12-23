@@ -13,13 +13,34 @@ from frappe.utils import cint, getdate, today
 
 from bb_workdesk.constants import TASK, WEEKDAYS, WORKLIST, Frequency, TaskStatus
 
-SCHEDULE_FIELDS = ("frequency", *WEEKDAYS, "day_of_month", "one_time_date", "start_date", "end_date")
+SCHEDULE_FIELDS = (
+	"frequency",
+	*WEEKDAYS,
+	"day_of_month",
+	"dates_of_month",
+	"date_later",
+	"one_time_date",
+	"start_date",
+	"end_date",
+)
 ONE_DAY = timedelta(days=1)
 LOOK_AHEAD_DAYS = 400
+MOVED_AT_MOST = 31
 TRIES = 3
 
 
 # ------------------------------------------------------------------ which dates
+def month_dates(worklist) -> list[int]:
+	"""The chosen dates of the month: "8,15,22,29" -> [8, 15, 22, 29]."""
+	return [int(day) for day in (worklist.get("dates_of_month") or "").split(",") if day.strip()]
+
+
+def _is_month_date(day: date, wanted) -> bool:
+	"""In shorter months, later dates fall on the last day."""
+	last_day = monthrange(day.year, day.month)[1]
+	return day.day in {min(number, last_day) for number in wanted}
+
+
 def falls_on(worklist, day: date) -> bool:
 	"""Whether the worklist is planned for this date, before looking at holidays."""
 	if worklist.frequency == Frequency.ONE_TIME:
@@ -28,13 +49,17 @@ def falls_on(worklist, day: date) -> bool:
 		return False
 	if worklist.end_date and day > getdate(worklist.end_date):
 		return False
+	if cint(worklist.get("date_later")):
+		return False  # HR or a manager chooses each date
 	if worklist.frequency == Frequency.DAILY:
 		return True
+	dates = month_dates(worklist)
 	if worklist.frequency == Frequency.WEEKLY:
+		if dates:
+			return _is_month_date(day, dates)
 		return bool(cint(worklist.get(WEEKDAYS[day.weekday()])))
 	if worklist.frequency == Frequency.MONTHLY:
-		last_day = monthrange(day.year, day.month)[1]
-		return day.day == min(cint(worklist.day_of_month), last_day)
+		return _is_month_date(day, dates or [cint(worklist.day_of_month)])
 	return False
 
 
@@ -117,6 +142,40 @@ def next_dates(worklist, count=4) -> list[dict]:
 	return dates
 
 
+def planned_work(employee, start: date, end: date) -> list[dict]:
+	"""Work that will be created after today and is due from `start` to `end`: each worklist once,
+	with its dates. Nothing is saved."""
+	tomorrow = getdate(today()) + ONE_DAY
+	rows = frappe.get_all(WORKLIST, filters={"employee": employee, "is_active": 1}, fields=["*"], order_by="title")
+	# work planned before `start` can move into the period when its own day is a holiday
+	first = max(tomorrow, start - timedelta(days=MOVED_AT_MOST))
+	if not rows or first > end:
+		return []
+	calendar = WorkCalendar([employee], first, end)
+	if not calendar.is_active(employee):
+		return []
+	planned = []
+	for row in rows:
+		dates, day = set(), first
+		while day <= end:
+			if falls_on(row, day):
+				due = due_date_for(row.frequency, employee, day, calendar)
+				if due and start <= due <= end:
+					dates.add(due)
+			day += ONE_DAY
+		if dates:
+			planned.append(
+				{
+					"name": row.name,
+					"title": row.title,
+					"checker": row.checker,
+					"frequency": row.frequency,
+					"dates": [str(due) for due in sorted(dates)],
+				}
+			)
+	return planned
+
+
 def add_working_hours(employee, start, hours):
 	"""`start` plus so many hours, leaving out whole days that are the employee's days off."""
 	calendar = WorkCalendar([employee], getdate(start), getdate(start))
@@ -195,6 +254,11 @@ def create_for_worklist(name) -> int:
 		)
 	}
 	return _create_for(row, start, upto, WorkCalendar([row.employee], start, upto), existing)
+
+
+def create_on(row, day: date) -> bool:
+	"""Work on a date that somebody chose. False when there is already work on it."""
+	return _insert_task(row, day, day)
 
 
 def _first_day(row, upto: date) -> date:

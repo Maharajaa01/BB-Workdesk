@@ -49,7 +49,7 @@ const saved = () => Promise.all([load(), refreshCounts()])
         <article v-for="task in data.tasks" :key="task.name" class="card p-4" :aria-label="task.title">
           <p class="text-[14px] font-semibold text-brand-700">{{ tidyName(task.employee_name) }}</p>
           <h3 class="break-words text-[16px] font-semibold leading-snug text-slate-900">{{ task.title }}</h3>
-          <p class="mt-0.5 text-[14px] text-slate-600">{{ __('Done {0}', [dateTime(task.completed_on)]) }}</p>
+          <p class="mt-0.5 text-[14px] text-slate-600">{{ task.no_work ? __('No work, marked {0}', [dateTime(task.completed_on)]) : __('Done {0}', [dateTime(task.completed_on)]) }}</p>
           <p v-if="task.instructions" class="mt-2 line-clamp-3 whitespace-pre-line break-words text-[14px] text-slate-600">{{ task.instructions }}</p>
           <VoicePlayer v-if="task.voice_note" :src="task.voice_note" class="mt-2" />
           <div class="mt-3 grid grid-cols-2 gap-3">

@@ -18,6 +18,8 @@
   "sb_schedule",
   "frequency",
   "day_of_month",
+  "dates_of_month",
+  "date_later",
   "one_time_date",
   "cb2",
   "monday",
@@ -117,9 +119,24 @@
    "fieldname": "day_of_month",
    "fieldtype": "Int",
    "label": "Date of the month",
-   "depends_on": "eval:doc.frequency=='Monthly'",
-   "mandatory_depends_on": "eval:doc.frequency=='Monthly'",
+   "depends_on": "eval:doc.frequency=='Monthly' && !doc.date_later",
+   "mandatory_depends_on": "eval:doc.frequency=='Monthly' && !doc.dates_of_month && !doc.date_later",
    "non_negative": 1
+  },
+  {
+   "fieldname": "dates_of_month",
+   "fieldtype": "Data",
+   "label": "Dates of the month",
+   "depends_on": "eval:['Weekly','Monthly'].includes(doc.frequency) && !doc.date_later",
+   "description": "For work on several dates, such as 8, 15, 22, 29. Used instead of the days of the week."
+  },
+  {
+   "fieldname": "date_later",
+   "fieldtype": "Check",
+   "label": "Date decided later",
+   "default": "0",
+   "depends_on": "eval:['Weekly','Monthly'].includes(doc.frequency)",
+   "description": "No work is created until HR or a manager chooses a date."
   },
   {
    "fieldname": "one_time_date",
@@ -136,43 +153,43 @@
    "fieldname": "monday",
    "fieldtype": "Check",
    "label": "Monday",
-   "depends_on": "eval:doc.frequency=='Weekly'"
+   "depends_on": "eval:doc.frequency=='Weekly' && !doc.dates_of_month && !doc.date_later"
   },
   {
    "fieldname": "tuesday",
    "fieldtype": "Check",
    "label": "Tuesday",
-   "depends_on": "eval:doc.frequency=='Weekly'"
+   "depends_on": "eval:doc.frequency=='Weekly' && !doc.dates_of_month && !doc.date_later"
   },
   {
    "fieldname": "wednesday",
    "fieldtype": "Check",
    "label": "Wednesday",
-   "depends_on": "eval:doc.frequency=='Weekly'"
+   "depends_on": "eval:doc.frequency=='Weekly' && !doc.dates_of_month && !doc.date_later"
   },
   {
    "fieldname": "thursday",
    "fieldtype": "Check",
    "label": "Thursday",
-   "depends_on": "eval:doc.frequency=='Weekly'"
+   "depends_on": "eval:doc.frequency=='Weekly' && !doc.dates_of_month && !doc.date_later"
   },
   {
    "fieldname": "friday",
    "fieldtype": "Check",
    "label": "Friday",
-   "depends_on": "eval:doc.frequency=='Weekly'"
+   "depends_on": "eval:doc.frequency=='Weekly' && !doc.dates_of_month && !doc.date_later"
   },
   {
    "fieldname": "saturday",
    "fieldtype": "Check",
    "label": "Saturday",
-   "depends_on": "eval:doc.frequency=='Weekly'"
+   "depends_on": "eval:doc.frequency=='Weekly' && !doc.dates_of_month && !doc.date_later"
   },
   {
    "fieldname": "sunday",
    "fieldtype": "Check",
    "label": "Sunday",
-   "depends_on": "eval:doc.frequency=='Weekly'"
+   "depends_on": "eval:doc.frequency=='Weekly' && !doc.dates_of_month && !doc.date_later"
   },
   {
    "fieldname": "sb_details",
@@ -192,7 +209,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-22 16:00:00.000000",
+ "modified": "2026-12-22 23:00:00.000000",
  "modified_by": "Administrator",
  "module": "Bb Workdesk",
  "name": "WD Worklist",

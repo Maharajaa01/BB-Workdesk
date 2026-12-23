@@ -1,6 +1,7 @@
 """Task calls used by the app. Permission checks are in the service functions."""
 
 import frappe
+from frappe.utils import cint
 
 from bb_workdesk.services import tasks
 
@@ -11,8 +12,8 @@ def my_work():
 
 
 @frappe.whitelist(methods=["POST"])
-def mark_done(name: str, note: str | None = None):
-	doc = tasks.complete(name, note)
+def mark_done(name: str, note: str | None = None, no_work: bool | int | str = False):
+	doc = tasks.complete(name, note, cint(no_work))
 	return {"name": doc.name, "status": doc.status, "completed_on": doc.completed_on}
 
 

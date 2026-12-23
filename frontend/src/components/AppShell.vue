@@ -17,7 +17,7 @@ const tabs = computed(() => {
   const { employee, sees_all, is_checker, is_manager, counts } = session.boot
   if (sees_all) {
     return [
-      { to: '/', label: 'Home', icon: IconHome },
+      { to: '/', label: 'Home', icon: IconHome, also: ['/pending'] },
       { to: '/team', label: 'Team', icon: IconTeam },
       { to: '/worklists', label: 'Worklists', icon: IconWork },
       is_manager && { to: '/decide', label: 'Decide', icon: IconDecide, count: counts.to_decide },
@@ -25,7 +25,7 @@ const tabs = computed(() => {
     ].filter(Boolean)
   }
   return [
-    { to: '/', label: 'Home', icon: IconHome },
+    { to: '/', label: 'Home', icon: IconHome, also: ['/pending'] },
     employee && { to: '/mistakes', label: 'Mistakes', icon: IconMistake },
     is_checker && { to: '/check', label: 'To Check', icon: IconCheck, count: counts.to_check },
     { to: '/me', label: 'Me', icon: IconMe, also: ['/reports'] },
