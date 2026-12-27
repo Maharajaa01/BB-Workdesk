@@ -14,11 +14,12 @@ import { tidyName } from '../session'
 import { showNotice } from '../undo'
 
 const { data, error, load } = useLoader(() => get('tasks.carried_forward'))
+const groups = computed(() => data.value || []) // empty while loading
 const person = ref('')
 const chosen = reactive(new Set())
 const asking = ref(false)
-const people = computed(() => [...new Map(data.value.map((group) => [group.employee, tidyName(group.tasks[0].employee_name)]))].sort((a, b) => a[1].localeCompare(b[1])))
-const tasks = computed(() => data.value.filter((group) => !person.value || group.employee === person.value).flatMap((group) => group.tasks))
+const people = computed(() => [...new Map(groups.value.map((group) => [group.employee, tidyName(group.tasks[0].employee_name)]))].sort((a, b) => a[1].localeCompare(b[1])))
+const tasks = computed(() => groups.value.filter((group) => !person.value || group.employee === person.value).flatMap((group) => group.tasks))
 // only what is on screen can be deleted
 const selected = computed(() => tasks.value.filter((task) => chosen.has(task.name)).map((task) => task.name))
 const all = computed(() => tasks.value.length > 0 && selected.value.length === tasks.value.length)

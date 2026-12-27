@@ -283,3 +283,16 @@ website_route_rules = [
 	{"from_route": "/workdesk/<path:app_path>", "to_route": "workdesk"},
 ]
 after_request = ["bb_workdesk.http.after_request"]
+
+# Tile on the apps screen
+add_to_apps_screen = [
+	{
+		"name": "bb_workdesk",
+		"logo": "/assets/bb_workdesk/frontend/icons/icon-192.png",
+		"title": "Work Desk",
+		"route": "/workdesk",
+		"desk_route": "/desk/work-desk",
+		"has_permission": "bb_workdesk.permissions.check_app_permission",
+		"sequence_id": 0.4,
+	}
+]

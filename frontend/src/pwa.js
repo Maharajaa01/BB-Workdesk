@@ -27,12 +27,4 @@ export function startPwa() {
   if ('serviceWorker' in navigator && !import.meta.env.DEV) {
     navigator.serviceWorker.register('/workdesk_sw.js', { scope: '/workdesk' }).catch((error) => console.warn('Work Desk: offline support is off', error))
   }
-  // An app left open during an update asks for files that are gone: open the page again, once.
-  window.addEventListener('vite:preloadError', (event) => {
-    const last = Number(sessionStorage.getItem('workdesk:reloaded') || 0)
-    if (!navigator.onLine || Date.now() - last < 30000) return
-    event.preventDefault()
-    sessionStorage.setItem('workdesk:reloaded', Date.now())
-    window.location.reload()
-  })
 }

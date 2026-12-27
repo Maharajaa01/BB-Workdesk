@@ -32,7 +32,8 @@ async function send(url, options) {
   let response
   try {
     response = await fetch(url, { credentials: 'same-origin', cache: 'no-store', ...options })
-  } catch {
+  } catch (error) {
+    if (/taking too long/.test(error?.message)) throw new ApiError(__(error.message))
     throw new ApiError(__('No internet connection. Please check it and try again.'))
   }
   const payload = await response.json().catch(() => ({}))

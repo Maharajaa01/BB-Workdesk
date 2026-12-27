@@ -132,12 +132,12 @@ def file_query(user=None, doctype=None):
 def has_worklist_permission(doc, ptype="read", user=None, **kwargs):
 	ctx = get_context(user)
 	if ctx.sees_all:
-		return None
+		return True
 	if ptype not in READ_TYPES or not ctx.employee:
 		return False
 	if ctx.employee in (doc.employee, doc.checker):
-		return None
-	return None if _has_open_task(doc.name, ctx.employee) else False
+		return True
+	return True if _has_open_task(doc.name, ctx.employee) else False
 
 
 def _has_open_task(worklist, employee):
@@ -161,8 +161,8 @@ def has_task_permission(doc, ptype="read", user=None, **kwargs):
 		return False
 	ctx = get_context(user)
 	if ctx.sees_all:
-		return None
-	return None if ctx.employee and ctx.employee in (doc.employee, doc.checker) else False
+		return True
+	return True if ctx.employee and ctx.employee in (doc.employee, doc.checker) else False
 
 
 def has_mistake_permission(doc, ptype="read", user=None, **kwargs):
@@ -170,18 +170,18 @@ def has_mistake_permission(doc, ptype="read", user=None, **kwargs):
 		return False
 	ctx = get_context(user)
 	if ctx.sees_all:
-		return None
+		return True
 	if not ctx.employee:
 		return False
 	if ctx.employee in (doc.employee, doc.identified_by):
-		return None
+		return True
 	if doc.task and frappe.db.get_value(TASK, doc.task, "checker") == ctx.employee:
-		return None
+		return True
 	return False
 
 
 def has_review_permission(doc, ptype="read", user=None, **kwargs):
-	return None if ptype in READ_TYPES and get_context(user).sees_all else False
+	return True if ptype in READ_TYPES and get_context(user).sees_all else False
 
 
 # ------------------------------------------------------------------ actions
@@ -242,3 +242,9 @@ def can_decide_mistake(mistake, user=None) -> bool:
 def require(allowed: bool):
 	if not allowed:
 		frappe.throw(_("You are not allowed to do this."), frappe.PermissionError)
+
+
+def check_app_permission():
+	"""Shows the Work Desk tile on the apps screen only to HR, managers and linked employees."""
+	ctx = get_context()
+	return ctx.user != "Guest" and bool(ctx.sees_all or ctx.employee)
